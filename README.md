@@ -41,7 +41,7 @@ Follow my channel for video tips, tricks and tutorials.
 | ---------------- | --------------------------------------------------------------- |
 | `pnpm dev`       | Dev server on `http://localhost:60001/youtube/`                 |
 | `pnpm build`     | Type-check (`astro check`) and build to `dist/`                 |
-| `pnpm preview`   | Serve `dist/` locally, the only way to test the PWA             |
+| `pnpm preview`   | Serve the production build from `dist/` locally                 |
 
 A pre-commit hook (husky) runs `pnpm run build`, so broken links or type errors block a commit.
 
@@ -74,7 +74,7 @@ The site is installable and works offline. All configuration is in
 
 ```mermaid
 flowchart LR
-  build["astro build"] --> sw["@vite-pwa/astro writes<br/>sw.js + manifest.webmanifest"]
+  build["astro build"] --> sw["@vite-pwa/astro writes sw.js"]
   sw --> visit["Reader visits a page"]
   visit --> reg["PwaPrompt registers sw.js"]
   reg --> shell["Precache app shell<br/>(home, 404, CSS, JS)"]
@@ -86,8 +86,12 @@ flowchart LR
 
 - **Updates** use `registerType: 'prompt'`: readers see a *Reload* button instead of an unexpected refresh.
 - **Articles** are network-first, so online readers always get the latest version.
-- **Testing:** the service worker is not active in `pnpm dev`. Run `pnpm build && pnpm preview`,
-  then check DevTools → Application → Service workers.
+- **Manifest** is a static file, [`public/manifest.webmanifest`](public/manifest.webmanifest).
+- **Testing:** works in both `pnpm dev` and `pnpm build && pnpm preview`. Check DevTools → Application
+  → Manifest (no installability errors) and → Service workers.
+- **No Install button?** Chrome fires `beforeinstallprompt` only if the site is not already installed
+  and, on desktop, after some interaction with the page. The install icon in the address bar works
+  regardless. Closing the toast stores `pwa-install-dismissed` in localStorage; delete it to see the toast again.
 - **Icons** are in `public/image/` (`pwa-*.png`, `maskable-icon-512x512.png`).
 
 ## Deployment

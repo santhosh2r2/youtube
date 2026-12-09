@@ -4,7 +4,7 @@
  * How the PWA works (end to end):
  *
  *   1. Build    `astro build` writes the site, then this integration generates
- *               `sw.js` (Workbox) and `manifest.webmanifest` into the output dir.
+ *               `sw.js` (Workbox). The manifest is public/manifest.webmanifest.
  *   2. Register `src/components/PwaPrompt.astro` registers `sw.js` on every page.
  *               The service worker precaches only the app shell (`globPatterns`):
  *               home page, 404, CSS and JS, well under 1 MB.
@@ -18,7 +18,7 @@
  *   5. Install  When the browser fires `beforeinstallprompt`, the same prompt offers
  *               "Install". Dismissing it is remembered in localStorage.
  *
- * Icons live in `public/image/` (pwa-*.png, maskable-icon-512x512.png).
+ * Manifest: public/manifest.webmanifest. Icons live in `public/image/` (pwa-*.png, maskable-icon-512x512.png).
  */
 import type { AstroPWAOptions } from '@vite-pwa/astro/types';
 
@@ -33,28 +33,11 @@ export const pwaOptions: Options = {
 	// Registration is done by PwaPrompt.astro, so the integration must not inject its own script.
 	injectRegister: false,
 	includeAssets: ['image/apple-touch-icon-180x180.png'],
-	manifest: {
-		id: BASE,
-		name: 'Santhosh Balaji Ramesh | Blog',
-		short_name: 'Santhosh Blog',
-		description: 'Tech notes, tutorials and tools on automation and IT.',
-		lang: 'en',
-		start_url: BASE,
-		scope: BASE,
-		display: 'standalone',
-		background_color: '#17181c',
-		theme_color: '#4f46e5',
-		categories: ['education'],
-		icons: [
-			{ src: `${BASE}image/pwa-64x64.png`, sizes: '64x64', type: 'image/png' },
-			{ src: `${BASE}image/pwa-192x192.png`, sizes: '192x192', type: 'image/png' },
-			{ src: `${BASE}image/pwa-512x512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
-			{ src: `${BASE}image/maskable-icon-512x512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-		],
-	},
+	// The manifest is a static file, public/manifest.webmanifest, so dev and production serve it the same way.
+	manifest: false,
 	generateSW: {
 		// App shell only; everything else is cached at runtime (below).
-		globPatterns: ['index.html', '404.html', '_astro/*.{css,js}', 'image/favicon.ico', 'image/pwa-*.png'],
+		globPatterns: ['index.html', '404.html', '_astro/*.{css,js}', 'manifest.webmanifest', 'image/favicon.ico', 'image/pwa-*.png'],
 		cleanupOutdatedCaches: true,
 		runtimeCaching: [
 			{
@@ -80,6 +63,12 @@ export const pwaOptions: Options = {
 				options: { cacheName: 'search-index' },
 			},
 		],
+	},
+	devOptions: {
+		// Serve the manifest and a service worker from `pnpm dev` too, so install
+		// and the prompt can be tested without a production build.
+		enabled: true,
+		enableUISwitcher: false,
 	},
 	experimental: {
 		// Serve `/youtube/blog/` from the precached `/youtube/blog/index.html`.
