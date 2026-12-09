@@ -1,46 +1,24 @@
 ---
-import { projects } from "./projects";
-import { getStableColorStyle } from "./utils";
+import { projects } from '../data/projects';
+import { getToneClasses } from '../lib/utils';
 ---
 
-<div>
-{
-    projects.map(({title, link}) => (
-    <a 
-        style={getStableColorStyle(title)}
-        href={link}
-        {title}
-        >
-        <span>{title[0]}</span> 
-    </a>
-    ))
-}
-</div>
-
-
-<style>
-    div{
-        width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-start;
-    }
-    a{
-        appearance: none;
-        text-decoration: none;
-        border: none;
-        outline: 1px solid rgba(255, 255, 255, 0.08);
-        outline-offset: -1px;
-        padding: 8px 30px;
-        font-size: 2rem;
-        border-radius: .3125rem;
-        cursor: pointer;
-        margin: 4px;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    a:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 16px var(--color-card-hover-shadow);
-    }
-</style>
+<ul class="not-content mt-4 flex list-none flex-wrap gap-3 p-0">
+	{
+		projects.map(({ title, link }, index) => (
+			<li class="m-0">
+				<a
+					href={link}
+					title={title}
+					aria-label={title}
+					class:list={[
+						'grid size-16 place-items-center rounded-2xl text-3xl font-bold no-underline shadow-sm ring-1 ring-black/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none dark:ring-white/10',
+						getToneClasses(index),
+					]}
+				>
+					{title[0]}
+				</a>
+			</li>
+		))
+	}
+</ul>

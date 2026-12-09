@@ -5,16 +5,15 @@ authors: sramesh
 tags: [ping, excel, vba, Windows]
 ---
 
-import DownloadItem from "../../../../components/helper/DownloadItem.astro";
+import Downloads from "../../../../components/Downloads.astro";
 
 
 ## Sample file Downloads
 
-{
-["05_Ping_Tester.xlsm", "09_ping_tester_with_scheduler_monitor.xlsm", "11_ping_tester_pdf.xlsm", "12_ping_tester_email.xlsm"].map(file => (
-    <DownloadItem title={file} icon="/youtube/icon/excel.svg" url={`/youtube/resource/ping/${file}`}  />
-    ))
-}
+<Downloads
+  dir="ping"
+  files={["05_Ping_Tester.xlsm", "09_ping_tester_with_scheduler_monitor.xlsm", "11_ping_tester_pdf.xlsm", "12_ping_tester_email.xlsm"]}
+/>
 
 ## Video tutorial
 

@@ -2,7 +2,6 @@
 title: My Blog site
 description: The aim of this website is to share to the community what I have learned during the past years
 template: splash
-layout: ../../layouts/BaseLayout.astro
 editUrl: false
 hero:
   tagline: Welcome, here I blog about tech stuff pertaining to Automation and IT fields. This site serves as a companion website of my youtube channel
@@ -17,16 +16,9 @@ hero:
       link: https://www.youtube.com/channel/UCR_Fuegjqal0Fvy6En2Bs3Q?sub_confirmation=1
       icon: youtube
       variant: secondary
-    # - text: LinkedIn
-    #   link: https://www.linkedin.com/in/santhosh-balaji-ramesh/
-    #   icon: linkedin
-    # - text: Contact me
-    #   link: mailto:santhosh.mwpa@gmail.com
-    #   variant: secondary
-    #   icon: email
 
 ---
-import { Card, CardGrid, LinkCard, Icon, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 import LatestArticles from "../../components/LatestArticles.astro";
 import Splash from "../../components/Splash.astro";
 import ProjectThumbnails from "../../components/ProjectThumbnails.astro";
@@ -35,18 +27,17 @@ import ProjectThumbnails from "../../components/ProjectThumbnails.astro";
 import versionRaw from '../../../VERSION.txt?raw';
 export const version = (versionRaw || '').split('\n')[0].trim();
 
-<div class="grid-two-columns">
+<div class="grid gap-x-10 gap-y-8 md:grid-cols-[2fr_3fr]">
 
   <div>
     ## Projects
-    <br />
     <ProjectThumbnails />
 
     ## Explore
     <Splash />
   </div>
 
-  <div style="margin-top: 0;">
+  <div>
     ## Latest Articles
     <LatestArticles />
   </div>
@@ -59,4 +50,4 @@ Bookmark this page for quick-reference
 
 [![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
 
-<p style="margin-top:1rem; opacity:0.85">Version: {version}</p>
+<p class="text-sm text-(--sl-color-gray-3)">Version: {version}</p>

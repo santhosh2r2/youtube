@@ -1,17 +1,19 @@
 ---
-import CardItem from './helper/CardItem.astro';
+import ActionCard from './ui/ActionCard.astro';
 import { parseNavCards } from '../models/content';
+import { withBase } from '../lib/utils';
 
+/** Section shortcuts on the home page; validated by `navCardSchema`. */
 const cards = parseNavCards([
-  { title: "Tutorials", icon: "rocket", iconColor: "orange", url: "/youtube/tutorial" },
-  { title: "Tips and Tricks", icon: "list-format", iconColor: "green", url: "/youtube/general/tips-and-tricks" },
-  { title: "Cookbooks", icon: "document", iconColor: "purple", url: "/youtube/general/cookbook" },
-  { title: "Installations", icon: "setting", iconColor: "accent", url: "/youtube/general/install" },
-  { title: "Snippets", icon: "document", iconColor: "orange", url: "/youtube/general/snippet" },
-  { title: "Setup", icon: "setting", iconColor: "red-accent", url: "/youtube/general/setup" },
+	{ title: 'Tutorials', icon: 'rocket', iconColor: 'amber', url: 'tutorial/' },
+	{ title: 'Tips and Tricks', icon: 'list-format', iconColor: 'green', url: 'general/tips-and-tricks/' },
+	{ title: 'Cookbooks', icon: 'open-book', iconColor: 'plum', url: 'general/cookbook/' },
+	{ title: 'Installations', icon: 'setting', iconColor: 'teal', url: 'general/install/' },
+	{ title: 'Snippets', icon: 'document', iconColor: 'blue', url: 'general/snippet/' },
+	{ title: 'Setup', icon: 'laptop', iconColor: 'red', url: 'general/setup/' },
 ]);
 ---
 
-  {cards.map(({ title, icon, iconColor, url }) => (
-    <CardItem title={title} icon={icon} iconColor={iconColor} url={url} />
-  ))}
+<div class="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
+	{cards.map(({ title, icon, iconColor, url }) => <ActionCard title={title} icon={icon} color={iconColor} href={withBase(url)} />)}
+</div>

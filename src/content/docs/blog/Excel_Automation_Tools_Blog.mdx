@@ -7,7 +7,7 @@ lastUpdated: 2024-12-31
 excerpt: Are you looking for a way to simplify repetitive network, reporting, and communication tasks—without diving into full-scale programming? 
 ---
 
-import DownloadItem from "../../../components/helper/DownloadItem.astro";
+import Downloads from "../../../components/Downloads.astro";
 
 Are you looking for a way to simplify repetitive network, reporting, and communication tasks—without diving into full-scale programming?
 
@@ -118,11 +118,7 @@ Here’s a quick reference to jump to a specific section:
 
 ## 📥 Download all sample files
 
-{
-["excel-based-tools.zip"].map(file => (
-    <DownloadItem title={file} icon="/youtube/icon/excel.svg" url={`/youtube/resource/${file}`}  />
-    ))
-}
+<Downloads files={["excel-based-tools.zip"]} />
 ---
 
 ## 💬 Questions? Comments?

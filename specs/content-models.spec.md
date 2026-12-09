@@ -19,8 +19,8 @@ runtime validation and the compile-time type can never drift apart.
 - **Single source of truth** — one schema per concept, types derived via `z.infer`.
 - **Validate at the boundary** — static/author-provided data is parsed with Zod
   at module load so malformed content fails the build, not the browser.
-- **Reuse components** — presentational cards (`ProjectCard`, `CardItem`,
-  `TocCard`) are fed by the shared models instead of ad-hoc inline types.
+- **Reuse components** — presentational cards (`ProjectCard`, `ui/ActionCard`,
+  `ui/TagList`) are fed by the shared models instead of ad-hoc inline types.
 - **Readable Astro** — frontmatter keeps all imports at the top, no `any`.
 
 ## 3. Data models
@@ -63,7 +63,7 @@ Navigation card used by `Splash` to link to a docs section.
 | ----------- | ------------------------------- | ------------------------------ |
 | `title`     | `z.string().min(1)`             | Card label                     |
 | `icon`      | `z.custom<StarlightIcon>(...)`  | Starlight icon name            |
-| `iconColor` | `z.string()`                    | Starlight colour token         |
+| `iconColor` | `z.enum([...])`                 | `green`, `teal`, `amber`, `red`, `plum` or `blue` (tones in global.css) |
 | `url`       | `z.string()`                    | Section route                  |
 
 ### 3.5 `tocEntrySchema` → `TocEntry`
@@ -87,8 +87,11 @@ Table-of-contents entry derived from a docs collection page.
 | `ProjectCards.astro`     | `Project[]`   | Renders `ProjectCard` grid                      |
 | `ProjectThumbnails.astro`| `Project[]`   | Renders coloured initial tiles                  |
 | `LatestArticles.astro`   | `Article[]`   | Lists newest blog posts with reading time       |
-| `Splash.astro`           | `NavCard[]`   | Renders `CardItem` navigation grid              |
-| `TableOfContent.astro`   | `TocEntry[]`  | Groups docs pages into `TocCard` sections       |
+| `Splash.astro`           | `NavCard[]`   | Renders `ActionCard` navigation grid            |
+| `TableOfContent.astro`   | `TocEntry[]`  | Groups docs pages into `ActionCard` sections    |
+| `Downloads.astro`        | file names    | Renders `ActionCard` download links             |
+
+Project data lives in `src/data/projects.ts`; shared helpers in `src/lib/utils.ts`.
 
 ## 6. Acceptance criteria
 

@@ -1,36 +1,148 @@
-.root,
+/*
+ * Global stylesheet, loaded on every page through Starlight's `customCss`.
+ *
+ * Layer order keeps Starlight's own styles below Tailwind utilities, so a
+ * utility class always wins over a Starlight default.
+ * https://starlight.astro.build/guides/css-and-tailwind/#tailwind-css
+ */
+@layer base, starlight, theme, components, utilities;
+
+@import '@astrojs/starlight-tailwind';
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/*
+ * Site palette: custom, not Tailwind/Starlight defaults.
+ *
+ * - accent  "spreadsheet green" (hue 155). The content is mostly Excel/VBA
+ *           automation; accent-600 (#0c7d48) sits next to Excel's #217346.
+ * - gray    warm graphite with a faint sage tint, picked up from the warm
+ *           neutrals of the profile photo, so greys and green feel related.
+ * - tones   category colours (below) at one shared lightness/chroma, so no
+ *           single colour shouts. All text/background pairs are WCAG AA.
+ *
+ * starlight-tailwind maps accent-200/600/950 and gray-* onto Starlight's
+ * --sl-color-* variables, so the whole UI (links, sidebar, buttons) follows.
+ */
+@theme {
+  --color-accent-50: oklch(0.975 0.02 158);
+  --color-accent-100: oklch(0.95 0.04 158);
+  --color-accent-200: oklch(0.9 0.075 158);
+  --color-accent-300: oklch(0.83 0.11 158);
+  --color-accent-400: oklch(0.74 0.14 157);
+  --color-accent-500: oklch(0.63 0.145 156);
+  --color-accent-600: oklch(0.52 0.125 155);
+  --color-accent-700: oklch(0.47 0.11 155);
+  --color-accent-800: oklch(0.39 0.09 156);
+  --color-accent-900: oklch(0.32 0.07 157);
+  --color-accent-950: oklch(0.24 0.05 158);
+
+  --color-gray-50: oklch(0.985 0.003 120);
+  --color-gray-100: oklch(0.965 0.005 120);
+  --color-gray-200: oklch(0.92 0.007 120);
+  --color-gray-300: oklch(0.87 0.008 120);
+  --color-gray-400: oklch(0.71 0.01 120);
+  --color-gray-500: oklch(0.55 0.01 120);
+  --color-gray-600: oklch(0.45 0.01 120);
+  --color-gray-700: oklch(0.37 0.01 120);
+  --color-gray-800: oklch(0.28 0.009 120);
+  --color-gray-900: oklch(0.21 0.008 120);
+  --color-gray-950: oklch(0.15 0.006 120);
+}
+
+/*
+ * Category tones for icon chips and project tiles: `.tone-<name>` sets
+ * --tone-bg / --tone-fg; use them with `bg-(--tone-bg) text-(--tone-fg)`.
+ *   green  Excel, tips      teal  networking, installs   amber  tutorials
+ *   red    YouTube, setup   plum  cookbooks              blue   snippets
+ * Dark mode is Starlight's default (:root); light mode is [data-theme='light'].
+ */
 :root {
-  --color-background: #ffffff;
-  --color-text: #333333;
-  --color-secondary-text: #666666;
-  --color-link: #3498db;
-  --color-link-hover: #2980b9;
-  --color-card-shadow: rgba(0, 0, 0, 0.1);
-  --color-card-hover-shadow: rgba(0, 0, 0, 0.2);
-  --color-tag-background: #e0e0e0;
-  --color-tag-text: #333333;
+  --tone-l-bg: 0.32;
+  --tone-c-bg: 0.06;
+  --tone-l-fg: 0.86;
+  --tone-c-fg: 0.1;
+
+
+  /*
+   * Starlight's status colours (asides, badges, code diffs) re-tuned to the
+   * same muted OKLCH family. note = blue, tip = purple (mapped to brand green),
+   * caution = orange (amber), danger = red.
+   */
+  --sl-color-green-low: oklch(0.3 0.05 155);
+  --sl-color-green: oklch(0.72 0.13 155);
+  --sl-color-green-high: oklch(0.9 0.07 155);
+  --sl-color-blue-low: oklch(0.3 0.05 220);
+  --sl-color-blue: oklch(0.72 0.13 220);
+  --sl-color-blue-high: oklch(0.9 0.07 220);
+  --sl-color-purple-low: oklch(0.3 0.05 155);
+  --sl-color-purple: oklch(0.72 0.13 155);
+  --sl-color-purple-high: oklch(0.9 0.07 155);
+  --sl-color-orange-low: oklch(0.3 0.05 70);
+  --sl-color-orange: oklch(0.72 0.13 70);
+  --sl-color-orange-high: oklch(0.9 0.07 70);
+  --sl-color-red-low: oklch(0.3 0.05 25);
+  --sl-color-red: oklch(0.72 0.13 25);
+  --sl-color-red-high: oklch(0.9 0.07 25);
+}
+:root[data-theme='light'] {
+  --tone-l-bg: 0.94;
+  --tone-c-bg: 0.045;
+  --tone-l-fg: 0.45;
+  --tone-c-fg: 0.12;
+
+  --sl-color-green-low: oklch(0.96 0.03 155);
+  --sl-color-green: oklch(0.6 0.13 155);
+  --sl-color-green-high: oklch(0.4 0.1 155);
+  --sl-color-blue-low: oklch(0.96 0.03 220);
+  --sl-color-blue: oklch(0.6 0.13 220);
+  --sl-color-blue-high: oklch(0.4 0.1 220);
+  --sl-color-purple-low: oklch(0.96 0.03 155);
+  --sl-color-purple: oklch(0.6 0.13 155);
+  --sl-color-purple-high: oklch(0.4 0.1 155);
+  --sl-color-orange-low: oklch(0.96 0.03 70);
+  --sl-color-orange: oklch(0.6 0.13 70);
+  --sl-color-orange-high: oklch(0.4 0.1 70);
+  --sl-color-red-low: oklch(0.96 0.03 25);
+  --sl-color-red: oklch(0.6 0.13 25);
+  --sl-color-red-high: oklch(0.4 0.1 25);
+}
+.tone-green { --tone-h: 155; }
+.tone-teal { --tone-h: 200; }
+.tone-amber { --tone-h: 75; }
+.tone-red { --tone-h: 25; }
+.tone-plum { --tone-h: 345; }
+.tone-blue { --tone-h: 250; }
+.tone-green,
+.tone-teal,
+.tone-amber,
+.tone-red,
+.tone-plum,
+.tone-blue {
+  --tone-bg: oklch(var(--tone-l-bg) var(--tone-c-bg) var(--tone-h));
+  --tone-fg: oklch(var(--tone-l-fg) var(--tone-c-fg) var(--tone-h));
 }
 
-[data-theme='dark'] {
-  --color-background: #1e1e1e;
-  --color-text: #e0e0e0;
-  --color-secondary-text: #aaaaaa;
-  --color-link: #82cfff;
-  --color-link-hover: #66b3ff;
-  --color-card-shadow: rgba(0, 0, 0, 0.6);
-  --color-card-hover-shadow: rgba(0, 0, 0, 0.8);
-  --color-tag-background: #333333;
-  --color-tag-text: #e0e0e0;
-}
-
-.grid-two-columns {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 20px;
+@layer components {
+  /*
+   * Shared card surface used by every custom card (links, downloads,
+   * projects, articles). Colours come from Starlight's theme variables so
+   * light and dark mode work without extra rules.
+   */
+  .card-surface {
+    @apply block rounded-xl border border-(--sl-color-hairline) bg-(--sl-color-bg) text-(--sl-color-white) no-underline shadow-sm transition duration-200 ease-out;
   }
-  
-  @media (min-width: 768px) {
-    .grid-two-columns {
-      grid-template-columns: 0.5fr 1fr;
+  .card-surface:hover,
+  .card-surface:focus-visible {
+    @apply -translate-y-0.5 border-(--sl-color-accent) shadow-lg;
+  }
+  .card-surface:focus-visible {
+    @apply outline-2 outline-offset-2 outline-(--sl-color-accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-surface,
+    .card-surface:hover {
+      @apply translate-y-0 transition-none;
     }
   }
+}

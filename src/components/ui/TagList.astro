@@ -1,0 +1,19 @@
+---
+interface Props {
+	tags?: string[];
+}
+
+const { tags = [] } = Astro.props;
+---
+
+{
+	tags.length > 0 && (
+		<ul class="not-content m-0 flex list-none flex-wrap gap-1.5 p-0">
+			{tags.map((tag) => (
+				<li class="m-0 rounded-full bg-(--sl-color-accent-low) px-2.5 py-0.5 text-xs font-medium text-(--sl-color-accent-high)">
+					{tag}
+				</li>
+			))}
+		</ul>
+	)
+}

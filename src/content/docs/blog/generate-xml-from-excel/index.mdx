@@ -7,7 +7,7 @@ date: 2024-09-06
 ---
 
 import { Steps, Aside, TabItem, Tabs, FileTree, Icon, LinkCard, Card } from '@astrojs/starlight/components';
-import MyLink from "../../../../components/MyLink.astro";
+import ActionCard from "../../../../components/ui/ActionCard.astro";
 
 ## Introduction
 
@@ -20,7 +20,7 @@ This is what the whole blog is about, generation of xml files based on data from
 :::note
 For the purpose of the demonstration, I will be using sample data, which can be adapted accordingly.
 
-<MyLink iconName="github" header="GitHub" description="Link to repo" link={"https://github.com/santhosh2r2/xml-converter"}/>
+<ActionCard icon="github" title="GitHub" description="Link to repo" href="https://github.com/santhosh2r2/xml-converter" />
 
 :::
 

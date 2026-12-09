@@ -1,0 +1,12 @@
+---
+/**
+ * Starlight `Footer` override. The footer renders on every page, which makes it
+ * the one place to mount the PWA prompt site-wide.
+ * https://starlight.astro.build/reference/overrides/#footer
+ */
+import Default from '@astrojs/starlight/components/Footer.astro';
+import PwaPrompt from '../PwaPrompt.astro';
+---
+
+<Default><slot /></Default>
+<PwaPrompt />

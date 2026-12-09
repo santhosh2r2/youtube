@@ -7,7 +7,7 @@ date: 2024-03-04
 lastUpdated: 2024-04-14
 ---
 
-import DownloadItem from "../../../components/helper/DownloadItem.astro";
+import Downloads from "../../../components/Downloads.astro";
 
 
 ## Research about WhatsApp automated messages
@@ -119,8 +119,4 @@ End Sub
 
 ## Sample file
 
-{
-["13_send_whatsapp_message.xlsm"].map(file => (
-    <DownloadItem title={file} icon="/youtube/icon/excel.svg" url={`/youtube/resource/ping/${file}`}  />
-    ))
-}
+<Downloads dir="ping" files={["13_send_whatsapp_message.xlsm"]} />

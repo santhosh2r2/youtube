@@ -1,0 +1,39 @@
+{
+  "id": "/youtube/",
+  "name": "Santhosh Balaji Ramesh | Blog",
+  "short_name": "Santhosh Blog",
+  "description": "Tech notes, tutorials and tools on automation and IT.",
+  "lang": "en",
+  "start_url": "/youtube/",
+  "scope": "/youtube/",
+  "display": "standalone",
+  "background_color": "#181915",
+  "theme_color": "#0c7d48",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "/youtube/image/pwa-64x64.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/youtube/image/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/youtube/image/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/youtube/image/maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

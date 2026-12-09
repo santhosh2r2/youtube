@@ -1,0 +1,50 @@
+---
+/**
+ * The one action card used across the site: section navigation, table of
+ * contents, repository links and file downloads.
+ *
+ *   <ActionCard title="GitHub" description="Link to repo" icon="github" href="…" />
+ *   <ActionCard title="tool.xlsm" image="/youtube/icon/excel.svg" href="…" download />
+ */
+import type { StarlightIcon } from '@astrojs/starlight/types';
+import { Icon } from '@astrojs/starlight/components';
+
+/** Category tone, defined in global.css (`.tone-*`). */
+export type CardColor = 'green' | 'teal' | 'amber' | 'red' | 'plum' | 'blue';
+
+interface Props {
+	title: string;
+	href: string;
+	description?: string;
+	/** Starlight icon name. */
+	icon?: StarlightIcon;
+	/** Image shown instead of an icon, e.g. a file-type logo. */
+	image?: string;
+	/** Tint of the icon chip. */
+	color?: CardColor;
+	/** Render as a file download link. */
+	download?: boolean;
+}
+
+const { title, href, description, icon, image, color = 'green', download = false } = Astro.props;
+// Icons are tinted; images (logos) keep their own colours on a neutral chip.
+const chipClass = image && !icon ? 'bg-(--sl-color-gray-6)' : `tone-${color} bg-(--tone-bg) text-(--tone-fg)`;
+---
+
+<a href={href} download={download || undefined} class="card-surface not-content group flex items-center gap-4 p-4">
+	{
+		(icon || image) && (
+			<span class:list={['grid size-10 shrink-0 place-items-center rounded-lg', chipClass]}>
+				{icon ? <Icon name={icon} size="1.25rem" /> : <img src={image} alt="" class="size-7" loading="lazy" />}
+			</span>
+		)
+	}
+	<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+		<span class="font-semibold break-words">{title}</span>
+		{description && <span class="text-sm text-(--sl-color-gray-3)">{description}</span>}
+	</span>
+	<Icon
+		name={download ? 'download' : 'right-arrow'}
+		class="shrink-0 text-(--sl-color-gray-3) transition-transform group-hover:translate-x-0.5 group-hover:text-(--sl-color-accent)"
+	/>
+</a>
