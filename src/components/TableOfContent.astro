@@ -1,51 +1,46 @@
 ---
-import { getCollection } from "astro:content";
-import { CardGrid } from "@astrojs/starlight/components";
-import { getDocsEntryHref, groupBy } from "./utils";
-import type { TocEntry } from "../models/content";
-import TocCard from "../components/helper/TocCard.astro";
+/**
+ * Section index: lists every page under `folder`, grouped by sub-folder.
+ *   <TableOfContent folder="tutorial" />
+ */
+import { getCollection } from 'astro:content';
+import type { TocEntry } from '../models/content';
+import { getDocsEntryHref, groupBy } from '../lib/utils';
+import ActionCard from './ui/ActionCard.astro';
 
 interface Props {
-    folder: string;
+	folder: string;
 }
 
 const { folder } = Astro.props;
-
-/** Extract the first sub-folder segment of an entry id, or "" if at the root. */
-function getSubFolderName(entryId: string): string {
-    const segments = entryId.split("/");
-    return segments.length > 2 ? segments[1] : "";
-}
+const prefix = `${folder.toLowerCase()}/`;
 
 const pages = await getCollection(
-    "docs",
-    ({ id, data }) =>
-        !data.sidebar.hidden &&
-        data.template !== "splash" &&
-        id.toLowerCase().startsWith(folder + "/"),
+	'docs',
+	({ id, data }) => !data.sidebar.hidden && data.template !== 'splash' && id.toLowerCase().startsWith(prefix),
 );
 
-const entries: TocEntry[] = pages.map(({ id, data }) => ({
-    subFolderName: getSubFolderName(id),
-    slug: getDocsEntryHref(id),
-    title: data.title,
-}));
+const entries: TocEntry[] = pages.map(({ id, data }) => {
+	const segments = id.split('/');
+	return {
+		subFolderName: segments.length > 2 ? segments[1] : '',
+		slug: getDocsEntryHref(id),
+		title: data.title,
+	};
+});
 
-const groupedCollection = Object.entries(groupBy(entries, "subFolderName")).map(
-    ([key, value]) => ({ key, value }),
-);
+const groups = Object.entries(groupBy(entries, 'subFolderName'));
 ---
 
 {
-    groupedCollection.map(({ key, value }) => (
-        <>
-            <h3>{key || "General"}</h3>
-            <br />
-            <CardGrid>
-                {value.map((entry) => (
-                    <TocCard header={entry.title} link={entry.slug} />
-                ))}
-            </CardGrid>
-        </>
-    ))
+	groups.map(([group, items]) => (
+		<section>
+			<h3>{group || 'General'}</h3>
+			<div class="not-content mt-4 grid gap-3 sm:grid-cols-2">
+				{items.map((entry) => (
+					<ActionCard title={entry.title} href={entry.slug} />
+				))}
+			</div>
+		</section>
+	))
 }

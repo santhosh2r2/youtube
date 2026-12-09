@@ -1,7 +1,36 @@
 ---
-// https://github.com/withastro/starlight/blob/main/packages/starlight/components/TableOfContents.astro
-import TOC from "./TOC.astro";
-export type { Props } from "./TOC.astro";
+/**
+ * Starlight `TableOfContents` override: nested "On this page" list with an
+ * animated SVG marker that follows the sections currently in view (see toc.ts).
+ * https://starlight.astro.build/reference/overrides/#tableofcontents
+ */
+import { buildToc } from './toc-helper';
+import TOCHeading from './TOCHeading.astro';
+
+const toc = buildToc(Astro.locals.starlightRoute.headings ?? []);
 ---
 
-<TOC {...Astro.props} />
+{
+	toc.length > 0 && (
+		<>
+			<h2 class="text-sm font-semibold text-(--sl-color-white)">On this page</h2>
+			<nav class="toc-new relative -ml-4 block">
+				<TOCHeading headings={toc} />
+				<svg class="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+					<path
+						class="toc-marker text-(--sl-color-text-accent) transition-[stroke-dasharray] duration-300"
+						fill="none"
+						stroke="currentColor"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+					/>
+				</svg>
+			</nav>
+		</>
+	)
+}
+
+<script>
+	import './toc.ts';
+</script>

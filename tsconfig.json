@@ -1,4 +1,4 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "exclude": ["dev-dist", "dist"]
+  "exclude": ["dist"]
 }

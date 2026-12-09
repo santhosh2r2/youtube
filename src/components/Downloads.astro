@@ -1,0 +1,22 @@
+---
+/**
+ * Download cards for files in `public/resource/`.
+ *   <Downloads files={['05_Ping_Tester.xlsm']} dir="ping" />
+ */
+import ActionCard from './ui/ActionCard.astro';
+import { withBase } from '../lib/utils';
+
+interface Props {
+	files: string[];
+	/** Sub-folder of `public/resource/`. */
+	dir?: string;
+}
+
+const { files, dir = '' } = Astro.props;
+const folder = ['resource', dir].filter(Boolean).join('/');
+const fileIcon = withBase('icon/excel.svg');
+---
+
+<div class="not-content my-4 grid gap-3 sm:grid-cols-2">
+	{files.map((file) => <ActionCard title={file} href={withBase(`${folder}/${file}`)} image={fileIcon} download />)}
+</div>

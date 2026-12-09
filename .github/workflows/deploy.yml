@@ -1,104 +1,77 @@
 name: Deploy to GitHub Pages
 
 on:
-  # Trigger the workflow every time you push to the `main` branch
-  # Using a different branch name? Replace `main` with your branch’s name
   push:
-    branches: [ main ]
-  # Allows you to run this workflow manually from the Actions tab on GitHub.
+    branches: [main]
   workflow_dispatch:
 
-# Allow this job to clone the repo and create a page deployment
 permissions:
-  contents: write
+  contents: write # bump job pushes VERSION.txt
   pages: write
   id-token: write
 
+# Never run two deployments at once; a newer push cancels an older one.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-
   bump:
+    name: Bump VERSION.txt
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    # Commits pushed with GITHUB_TOKEN do not trigger workflows, so this cannot loop.
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: true
-          fetch-depth: 0
+      - uses: actions/checkout@v5
 
-      - name: Prevent recursion
+      - name: Compute and commit next version (YYYY.MM-build-N)
         run: |
-          set -e
-          LAST_MSG=$(git log -1 --pretty=%B)
-          if [[ $LAST_MSG == Bump\ version\ to* ]]; then
-            echo "Last commit is a version bump; exiting to avoid recursion."
-            exit 0
-          fi
-
-      - name: Bump version file
-        run: |
-          set -e
-          FILE=VERSION.txt
-          YEAR=$(date +'%Y')
-          MONTH=$(date +'%m')
-          PREFIX="${YEAR}.${MONTH}"
-          if [ -f "$FILE" ]; then
-            OLD=$(cat "$FILE" | tr -d '[:space:]')
-            if [[ $OLD =~ ^([0-9]{4}\.[0-9]{2})-build-([0-9]+)$ ]]; then
-              OLD_PREFIX=${BASH_REMATCH[1]}
-              OLD_COUNTER=${BASH_REMATCH[2]}
-              if [ "$OLD_PREFIX" = "$PREFIX" ]; then
-                COUNTER=$((OLD_COUNTER + 1))
-              else
-                COUNTER=1
-              fi
-            else
-              COUNTER=1
-            fi
+          set -euo pipefail
+          PREFIX=$(date +'%Y.%m')
+          OLD=$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || true)
+          if [[ $OLD =~ ^${PREFIX//./\\.}-build-([0-9]+)$ ]]; then
+            NEW="${PREFIX}-build-$((BASH_REMATCH[1] + 1))"
           else
-            COUNTER=1
+            NEW="${PREFIX}-build-1"
           fi
-          NEW="${PREFIX}-build-${COUNTER}"
-          echo "$NEW" > $FILE
+          echo "$NEW" > VERSION.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add $FILE
-          if git commit -m "Bump version to $NEW"; then
-            git push
-          else
-            echo "No changes to commit"
-          fi
+          git commit -am "Bump version to $NEW"
+          git push
 
   build:
     needs: bump
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup PNPM
-        uses: pnpm/action-setup@v4
-      
-      - name: Install dependencies
-        run: pnpm install
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install
-
-
-      - name: Install, build, and upload your site
-        uses: withastro/action@v2
+      # Check out the branch head (not github.sha) so the build includes the version bump.
+      - uses: actions/checkout@v5
         with:
-          package-manager: pnpm@latest
+          ref: ${{ github.ref }}
+
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # rehype-mermaid renders diagrams with a headless Chromium.
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm run build
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploying to Github pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4

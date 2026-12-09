@@ -1,0 +1,108 @@
+---
+/**
+ * Registers the service worker and shows a single toast for the three PWA
+ * events. See src/pwa/options.ts for the full flow.
+ *
+ *   update available → "New content available"  [Reload]
+ *   offline ready    → "Ready to work offline"   (auto-hides)
+ *   installable      → "Install this site"       [Install]
+ */
+import { Icon } from '@astrojs/starlight/components';
+---
+
+<div
+	id="pwa-toast"
+	role="status"
+	aria-live="polite"
+	class="fixed inset-x-4 bottom-4 z-50 hidden items-center gap-3 rounded-xl border border-(--sl-color-hairline) bg-(--sl-color-bg-nav) p-3 pl-4 text-sm text-(--sl-color-white) shadow-2xl sm:right-6 sm:bottom-6 sm:left-auto sm:max-w-sm data-open:flex"
+>
+	<p data-message class="m-0 flex-1"></p>
+	<button
+		data-action
+		type="button"
+		class="cursor-pointer rounded-lg bg-(--sl-color-accent) px-3 py-1.5 font-semibold text-(--sl-color-black) hover:opacity-90"
+	>
+	</button>
+	<button
+		data-close
+		type="button"
+		aria-label="Dismiss"
+		class="grid size-8 cursor-pointer place-items-center rounded-lg text-(--sl-color-gray-3) hover:bg-(--sl-color-gray-6) hover:text-(--sl-color-white)"
+	>
+		<Icon name="close" />
+	</button>
+</div>
+
+<script>
+	import { registerSW } from 'virtual:pwa-register';
+
+	type BeforeInstallPromptEvent = Event & {
+		prompt: () => Promise<void>;
+		userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+	};
+
+	const INSTALL_DISMISSED_KEY = 'pwa-install-dismissed';
+	const OFFLINE_TOAST_MS = 5000;
+
+	const toast = document.querySelector<HTMLDivElement>('#pwa-toast')!;
+	const message = toast.querySelector<HTMLParagraphElement>('[data-message]')!;
+	const actionButton = toast.querySelector<HTMLButtonElement>('[data-action]')!;
+	const closeButton = toast.querySelector<HTMLButtonElement>('[data-close]')!;
+
+	let onAction: (() => void) | undefined;
+	let onClose: (() => void) | undefined;
+	let hideTimer: number | undefined;
+
+	function show(text: string, action?: { label: string; run: () => void }, close?: () => void) {
+		window.clearTimeout(hideTimer);
+		message.textContent = text;
+		actionButton.hidden = !action;
+		actionButton.textContent = action?.label ?? '';
+		onAction = action?.run;
+		onClose = close;
+		toast.toggleAttribute('data-open', true);
+	}
+
+	function hide() {
+		toast.toggleAttribute('data-open', false);
+		onAction = onClose = undefined;
+	}
+
+	actionButton.addEventListener('click', () => onAction?.());
+	closeButton.addEventListener('click', () => {
+		onClose?.();
+		hide();
+	});
+
+	// 1. Service worker: offline-ready and update prompts.
+	const updateServiceWorker = registerSW({
+		onNeedRefresh() {
+			show('New content is available.', { label: 'Reload', run: () => updateServiceWorker() });
+		},
+		onOfflineReady() {
+			show('This site is now ready to work offline.');
+			hideTimer = window.setTimeout(hide, OFFLINE_TOAST_MS);
+		},
+	});
+
+	// 2. Install prompt, unless the reader dismissed it before.
+	window.addEventListener('beforeinstallprompt', (event) => {
+		event.preventDefault();
+		if (localStorage.getItem(INSTALL_DISMISSED_KEY)) return;
+		const installEvent = event as BeforeInstallPromptEvent;
+		show(
+			'Install this site for quick, offline access.',
+			{
+				label: 'Install',
+				run: async () => {
+					hide();
+					await installEvent.prompt();
+					await installEvent.userChoice;
+				},
+			},
+			() => localStorage.setItem(INSTALL_DISMISSED_KEY, '1'),
+		);
+	});
+
+	window.addEventListener('appinstalled', hide);
+</script>

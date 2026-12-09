@@ -1,113 +1,47 @@
 ---
-import { getCollection } from "astro:content";
-import { getDocsEntryHref } from "./utils";
-import type { Article } from "../models/content";
+import { getCollection } from 'astro:content';
+import type { Article } from '../models/content';
+import { getDocsEntryHref, readingTime } from '../lib/utils';
+import TagList from './ui/TagList.astro';
 
-const WORDS_PER_MINUTE = 200; // Average adult reading speed.
-const ARTICLES_TO_SHOW = 5;
-
-/** Estimate reading time, in whole minutes, for a block of text. */
-function calculateReadingTime(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  return Math.ceil(words / WORDS_PER_MINUTE);
+interface Props {
+	limit?: number;
 }
 
-/** Newest blog posts, sorted by publish date (most recent first). */
-async function getLatestArticles(limit: number): Promise<Article[]> {
-  const blogEntries = await getCollection("docs", ({ id }) => id.startsWith("blog/"));
+const { limit = 5 } = Astro.props;
 
-  return blogEntries
-    .map<Article>(({ data, body, id }) => ({
-      title: data.title,
-      url: getDocsEntryHref(id),
-      tags: data.tags,
-      createdDate: data.date,
-      duration: calculateReadingTime(body ?? ""),
-    }))
-    .sort(
-      (a, b) => (b.createdDate?.getTime() ?? 0) - (a.createdDate?.getTime() ?? 0),
-    )
-    .slice(0, limit);
-}
+const posts = await getCollection('docs', ({ id }) => id.startsWith('blog/'));
 
-const latestArticles = await getLatestArticles(ARTICLES_TO_SHOW);
+const articles: Article[] = posts
+	.map(({ id, data, body }) => ({
+		title: data.title,
+		url: getDocsEntryHref(id),
+		tags: data.tags,
+		createdDate: data.date,
+		duration: readingTime(body ?? ''),
+	}))
+	.sort((a, b) => (b.createdDate?.getTime() ?? 0) - (a.createdDate?.getTime() ?? 0))
+	.slice(0, limit);
+
+const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 ---
 
-<!-- <div class="latest-articles"> -->
-  {latestArticles.map(article => (
-    <a href={article.url} class="card">
-      <div class="card-content">
-        <div class="card-title">
-          {article.title}
-          ・ <span class="card-date">{article.createdDate?.toLocaleDateString()}</span>
-          ・ <span class="card-date">{article.duration} min</span>
-        </div>
-        {article.tags && article.tags.length > 0 && (
-          <div class="card-tags">
-            {article.tags.map(tag => (
-              <span class="card-tag">{tag}</span>
-            ))}
-          </div>
-        )}
-      </div>
-    </a>
-  ))}
-<!-- </div> -->
-
-<style>
-  .latest-articles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    justify-content: center;
-  }
-
-  .card {
-    /* width: 300px; */
-    width: auto;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 4px 8px var(--color-card-shadow);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    background-color: var(--color-background);
-    margin: 20px auto;
-    text-decoration: none;
-    color: var(--color-text);
-    display: block;
-  }
-
-  .card-content {
-    padding: 15px;
-  }
-
-  .card-title {
-    /* font-size: 1.5em; */
-    margin-bottom: 10px;
-    color: var(--color-text);
-  }
-
-  .card-tags {
-    margin-bottom: 10px;
-  }
-
-  .card-tag {
-    background-color: var(--color-tag-background);
-    color: var(--color-tag-text);
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-size: 0.8em;
-    margin-right: 5px;
-    display: inline-block;
-    margin-bottom: 5px;
-  }
-
-  .card-date {
-    font-size: 0.9em;
-    color: var(--color-secondary-text);
-  }
-
-  .card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 16px var(--color-card-hover-shadow);
-  }
-</style>
+<ul class="not-content m-0 flex list-none flex-col gap-3 p-0">
+	{
+		articles.map((article) => (
+			<li class="m-0">
+				<a href={article.url} class="card-surface flex flex-col gap-2 p-4">
+					<span class="font-semibold leading-snug">{article.title}</span>
+					<span class="flex flex-wrap items-center gap-x-2 text-sm text-(--sl-color-gray-3)">
+						{article.createdDate && (
+							<time datetime={article.createdDate.toISOString()}>{dateFormat.format(article.createdDate)}</time>
+						)}
+						{article.createdDate && <span aria-hidden="true">·</span>}
+						<span>{article.duration} min read</span>
+					</span>
+					<TagList tags={article.tags} />
+				</a>
+			</li>
+		))
+	}
+</ul>

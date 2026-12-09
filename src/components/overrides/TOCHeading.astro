@@ -1,34 +1,27 @@
 ---
-import { type TOCItem } from "./TOCHelper";
-export type Props = { headings: TOCItem[] };
+import type { TOCItem } from './toc-helper';
+
+interface Props {
+	headings: TOCItem[];
+}
 
 const { headings } = Astro.props;
 ---
 
 {
-  headings.length > 0 && (
-    <ul>
-      {headings.map((heading) => (
-        <li>
-          <a href={"#" + heading.slug}><span>{heading.text}</span></a>
-          <Astro.self headings={heading.subheadings} />
-        </li>
-      ))}
-    </ul>
-  )
+	headings.length > 0 && (
+		<ul class="m-0 list-none pl-4">
+			{headings.map((heading) => (
+				<li class="m-0">
+					<a
+						href={`#${heading.slug}`}
+						class="block py-0.5 pl-2 text-sm leading-normal text-(--sl-color-gray-2) no-underline hover:text-(--sl-color-white) [&.active]:text-(--sl-color-text-accent)"
+					>
+						{heading.text}
+					</a>
+					<Astro.self headings={heading.subheadings} />
+				</li>
+			))}
+		</ul>
+	)
 }
-
-<style>
-  ul {
-    list-style-type: none;
-    padding-left: 1rem;
-  }
-  li a {
-    padding-left: 0.5rem;
-    line-height: 1.5;
-    padding-bottom: 2px;
-  }
-  li a.active {
-    color: var(--sl-color-text-accent);
-  }
-</style>

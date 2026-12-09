@@ -1,24 +1,35 @@
-// Create some WeakMaps to store the distances to the top and
-// bottom of each link
+/**
+ * Highlights the "On this page" links for the sections in view and draws an
+ * SVG marker alongside them. Used by TableOfContents.astro.
+ */
 const linkStarts = new WeakMap<Element, number>();
 const linkEnds = new WeakMap<Element, number>();
 const sectionsMap = new Map<Element, { ids: string[]; intersectionRatio: number }>();
 
-// TODO: astro:page-load
+const HEADING_SELECTOR = 'h2, h3, h4, h5';
+// Starlight wraps each heading in `div.sl-heading-wrapper` (with its anchor link).
+const HEADING_BLOCK_SELECTOR = `${HEADING_SELECTOR}, .sl-heading-wrapper`;
+
 addIntersectionObserver();
 addResizeObserver();
 
-const headingTags = ['h2', 'h3', 'h4', 'h5'];
+/** The heading element of a heading block, or null for regular content. */
+function headingOf(el: Element): Element | null {
+  if (el.matches(HEADING_SELECTOR)) return el;
+  if (el.matches('.sl-heading-wrapper')) return el.querySelector(HEADING_SELECTOR);
+  return null;
+}
 
+/** Headings that directly precede a content block, i.e. the section(s) it belongs to. */
 function findPreviousSibling(el: Element): Element[] {
   const result: Element[] = [];
-  let current: Element | null = el;
-  do {
-    if (headingTags.includes(current.tagName.toLowerCase())) result.push(current);
-    if (current.previousElementSibling === null) break;
+  let current: Element | null = el.previousElementSibling;
+  while (current) {
+    const heading = headingOf(current);
+    if (heading) result.push(heading);
+    else if (result.length > 0) break;
     current = current.previousElementSibling;
-    if (result.length > 0 && !headingTags.includes(current.tagName.toLowerCase())) break;
-  } while (current);
+  }
   return result;
 }
 
@@ -52,7 +63,7 @@ function addIntersectionObserver(): void {
   });
 
   document
-    .querySelectorAll('.sl-markdown-content > :not(h2, h3, h4, h5)')
+    .querySelectorAll(`.sl-markdown-content > :not(${HEADING_BLOCK_SELECTOR})`)
     .forEach((section) => {
       observer.observe(section);
     });
