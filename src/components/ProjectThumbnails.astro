@@ -1,6 +1,6 @@
 ---
 import { projects } from '../data/projects';
-import { getColorClasses } from '../lib/utils';
+import { getToneClasses } from '../lib/utils';
 ---
 
 <ul class="not-content mt-4 flex list-none flex-wrap gap-3 p-0">
@@ -13,7 +13,7 @@ import { getColorClasses } from '../lib/utils';
 					aria-label={title}
 					class:list={[
 						'grid size-16 place-items-center rounded-2xl text-3xl font-bold no-underline shadow-sm ring-1 ring-black/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none dark:ring-white/10',
-						getColorClasses(index),
+						getToneClasses(index),
 					]}
 				>
 					{title[0]}

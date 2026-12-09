@@ -63,7 +63,7 @@ Navigation card used by `Splash` to link to a docs section.
 | ----------- | ------------------------------- | ------------------------------ |
 | `title`     | `z.string().min(1)`             | Card label                     |
 | `icon`      | `z.custom<StarlightIcon>(...)`  | Starlight icon name            |
-| `iconColor` | `z.enum([...])`                 | `accent`, `orange`, `green`, `blue`, `purple` or `red` |
+| `iconColor` | `z.enum([...])`                 | `green`, `teal`, `amber`, `red`, `plum` or `blue` (tones in global.css) |
 | `url`       | `z.string()`                    | Section route                  |
 
 ### 3.5 `tocEntrySchema` → `TocEntry`

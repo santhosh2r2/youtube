@@ -7,8 +7,8 @@
   "start_url": "/youtube/",
   "scope": "/youtube/",
   "display": "standalone",
-  "background_color": "#17181c",
-  "theme_color": "#4f46e5",
+  "background_color": "#181915",
+  "theme_color": "#0c7d48",
   "categories": [
     "education"
   ],

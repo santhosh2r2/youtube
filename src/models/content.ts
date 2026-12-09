@@ -37,8 +37,8 @@ export type Article = z.infer<typeof articleSchema>;
 export const navCardSchema = z.object({
 	title: z.string().min(1),
 	icon: z.custom<StarlightIcon>((value) => typeof value === 'string'),
-	/** Starlight theme colour; must have `--sl-color-*` and `--sl-color-*-low` variables. */
-	iconColor: z.enum(['accent', 'orange', 'green', 'blue', 'purple', 'red']),
+	/** Category tone defined in global.css (`.tone-*`). */
+	iconColor: z.enum(['green', 'teal', 'amber', 'red', 'plum', 'blue']),
 	url: z.string(),
 });
 export type NavCard = z.infer<typeof navCardSchema>;

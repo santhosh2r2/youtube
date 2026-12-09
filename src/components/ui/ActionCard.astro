@@ -9,8 +9,8 @@
 import type { StarlightIcon } from '@astrojs/starlight/types';
 import { Icon } from '@astrojs/starlight/components';
 
-/** Starlight theme colours that have both a `--sl-color-*` and a `-low` variant. */
-export type CardColor = 'accent' | 'orange' | 'green' | 'blue' | 'purple' | 'red';
+/** Category tone, defined in global.css (`.tone-*`). */
+export type CardColor = 'green' | 'teal' | 'amber' | 'red' | 'plum' | 'blue';
 
 interface Props {
 	title: string;
@@ -26,17 +26,15 @@ interface Props {
 	download?: boolean;
 }
 
-const { title, href, description, icon, image, color = 'accent', download = false } = Astro.props;
+const { title, href, description, icon, image, color = 'green', download = false } = Astro.props;
 // Icons are tinted; images (logos) keep their own colours on a neutral chip.
-const chipStyle = image && !icon
-	? 'background-color: var(--sl-color-gray-6);'
-	: `color: var(--sl-color-${color}-high, var(--sl-color-${color})); background-color: var(--sl-color-${color}-low);`;
+const chipClass = image && !icon ? 'bg-(--sl-color-gray-6)' : `tone-${color} bg-(--tone-bg) text-(--tone-fg)`;
 ---
 
 <a href={href} download={download || undefined} class="card-surface not-content group flex items-center gap-4 p-4">
 	{
 		(icon || image) && (
-			<span class="grid size-10 shrink-0 place-items-center rounded-lg" style={chipStyle}>
+			<span class:list={['grid size-10 shrink-0 place-items-center rounded-lg', chipClass]}>
 				{icon ? <Icon name={icon} size="1.25rem" /> : <img src={image} alt="" class="size-7" loading="lazy" />}
 			</span>
 		)

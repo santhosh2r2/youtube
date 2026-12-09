@@ -37,7 +37,7 @@ export default defineConfig({
       head: [
         { tag: 'link', attrs: { rel: 'manifest', href: `${BASE}manifest.webmanifest` } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE}image/apple-touch-icon-180x180.png` } },
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#4f46e5' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0c7d48' } },
       ],
       customCss: ['./src/styles/global.css'],
       components: {

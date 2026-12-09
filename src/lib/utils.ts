@@ -28,17 +28,10 @@ export function readingTime(text: string): number {
 	return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
 }
 
-/** Tailwind colour pairs for the project initials; full class names so Tailwind can detect them. */
-const COLOR_CLASSES = [
-	'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
-	'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200',
-	'bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200',
-	'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/60 dark:text-fuchsia-200',
-	'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
-	'bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-200',
-] as const;
+/** Category tones from global.css, in display order. */
+const TONES = ['green', 'teal', 'amber', 'plum', 'blue', 'red'] as const;
 
-/** Colour classes for the n-th item; neighbours never share a colour. */
-export function getColorClasses(index: number): string {
-	return COLOR_CLASSES[index % COLOR_CLASSES.length];
+/** Tone classes for the n-th item; neighbours never share a colour. */
+export function getToneClasses(index: number): string {
+	return `tone-${TONES[index % TONES.length]} bg-(--tone-bg) text-(--tone-fg)`;
 }

@@ -10,17 +10,23 @@
 import { Icon } from '@astrojs/starlight/components';
 ---
 
+<!--
+	A popover renders in the browser's top layer, above every stacking context.
+	A plain fixed element here would sit inside the footer and end up under
+	Starlight's right sidebar on article pages, making the buttons unclickable.
+-->
 <div
 	id="pwa-toast"
+	popover="manual"
 	role="status"
 	aria-live="polite"
-	class="fixed inset-x-4 bottom-4 z-50 hidden items-center gap-3 rounded-xl border border-(--sl-color-hairline) bg-(--sl-color-bg-nav) p-3 pl-4 text-sm text-(--sl-color-white) shadow-2xl sm:right-6 sm:bottom-6 sm:left-auto sm:max-w-sm data-open:flex"
+	class="fixed inset-auto right-4 bottom-4 left-4 m-0 hidden items-center gap-3 rounded-xl border border-(--sl-color-hairline) bg-(--sl-color-bg-nav) p-3 pl-4 text-sm text-(--sl-color-white) shadow-2xl open:flex sm:right-6 sm:bottom-6 sm:left-auto sm:max-w-sm"
 >
 	<p data-message class="m-0 flex-1"></p>
 	<button
 		data-action
 		type="button"
-		class="cursor-pointer rounded-lg bg-(--sl-color-accent) px-3 py-1.5 font-semibold text-(--sl-color-black) hover:opacity-90"
+		class="cursor-pointer rounded-lg bg-accent-700 px-3 py-1.5 font-semibold text-white hover:bg-accent-800"
 	>
 	</button>
 	<button
@@ -60,11 +66,11 @@ import { Icon } from '@astrojs/starlight/components';
 		actionButton.textContent = action?.label ?? '';
 		onAction = action?.run;
 		onClose = close;
-		toast.toggleAttribute('data-open', true);
+		if (!toast.matches(':popover-open')) toast.showPopover();
 	}
 
 	function hide() {
-		toast.toggleAttribute('data-open', false);
+		if (toast.matches(':popover-open')) toast.hidePopover();
 		onAction = onClose = undefined;
 	}
 
