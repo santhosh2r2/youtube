@@ -39,6 +39,11 @@ export const pwaOptions: Options = {
 		// App shell only; everything else is cached at runtime (below).
 		globPatterns: ['index.html', '404.html', '_astro/*.{css,js}', 'manifest.webmanifest', 'image/favicon.ico', 'image/pwa-*.png'],
 		cleanupOutdatedCaches: true,
+		// This is a multi-page site, not a SPA. The plugin's default fallback would
+		// answer every navigation with the cached home page, so links would never open.
+		navigateFallback: null,
+		// NOTE: `urlPattern` functions are copied into sw.js as source text, so they
+		// must not reference anything from this module (e.g. BASE); use literals.
 		runtimeCaching: [
 			{
 				urlPattern: ({ request }) => request.mode === 'navigate',
@@ -58,7 +63,7 @@ export const pwaOptions: Options = {
 				},
 			},
 			{
-				urlPattern: ({ url }) => url.pathname.startsWith(`${BASE}pagefind/`),
+				urlPattern: /\/youtube\/pagefind\//,
 				handler: 'StaleWhileRevalidate',
 				options: { cacheName: 'search-index' },
 			},
