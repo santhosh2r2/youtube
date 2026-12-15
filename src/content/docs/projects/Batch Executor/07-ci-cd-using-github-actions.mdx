@@ -1,0 +1,250 @@
+---
+title: CI/CD using GitHub Actions
+type: content
+authors: sramesh
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import ActionCard from "../../../../components/ui/ActionCard.astro";
+
+> GitHub Actions runs workflows in the repository itself: a YAML file under `.github/workflows` describes **when** something runs (a pull request, a merge) and **what** runs (build, test, publish). No own runner is needed, GitHub provides Windows machines.
+
+In this project, GitHub Actions builds and tests every pull request and turns **every merged pull request into a versioned release** with the packaged app attached.
+
+<ActionCard icon="github" title="release.yml" description="The workflow file in the project repository" href="https://github.com/santhosh2r2/Batch-File-Executor/blob/main/.github/workflows/release.yml" />
+
+<ActionCard icon="rocket" title="Releases" description="All versions with their downloads" href="https://github.com/santhosh2r2/Batch-File-Executor/releases" />
+
+## Versioning
+
+Every release gets a version of the form `YYYY.MM-N`:
+
+- `YYYY.MM` is the year and month of the merge (UTC)
+- `N` counts up within the month and starts again at `1` the next month
+
+Examples: `2026.12-1`, `2026.12-2`, `2027.01-1`. The workflow builds the version into the `exe`, so the title bar and the About dialog show it, and uses it as the git tag and the release name.
+
+## What runs when
+
+| Event | What happens |
+|---|---|
+| Pull request to `main` | Build, test and package. The zip is kept as a run artifact with a preview version such as `2026.12-3-pr7`; no release |
+| Merge into `main` | The same, then the tag `YYYY.MM-N` and a GitHub release with the zip and its SHA-256 checksum |
+| Manual run | The same as a merge, for the selected branch |
+
+```mermaid
+flowchart LR
+    PR[Pull request] --> B[Build, test, package]
+    B --> A[Run artifact<br/>preview version]
+    M[Merge into main] --> V[Next version<br/>YYYY.MM-N]
+    V --> B2[Build, test, package]
+    B2 --> T[Tag + GitHub release<br/>zip + sha256]
+```
+
+## Setting it up
+
+<Steps>
+1. Create the folder `.github/workflows` at the root of the repository and add the file `release.yml` (complete file below)
+
+2. Permissions: the `release` job requests `contents: write` itself (to create the tag and the release), and everything else only reads. Nothing needs to be changed in the repository settings, unless an organisation policy restricts the permissions workflows may request
+
+3. Open a pull request. The **Build, test, package** job runs on it, and the packaged app can be downloaded from the run page under *Artifacts*
+
+4. Merge the pull request. The workflow calculates the next version, builds it, creates the tag and publishes the release. The release notes list the merged pull requests (`--generate-notes`)
+</Steps>
+
+## How the workflow works
+
+<Steps>
+1. **Determine version** – reads the existing tags (`fetch-depth: 0`), finds the highest `N` of the current month and adds 1. A re-run of a commit that already has a version keeps it
+
+2. **Build and test** – `dotnet build -warnaserror` passes the version as MSBuild properties (`Version` = `2026.12.2`, `InformationalVersion` = `2026.12-2`), then `dotnet test`
+
+3. **Publish and package** – `dotnet publish` creates the self-contained single-file `exe`. The step checks that `editor.html` and the Monaco files are next to it, zips the folder and writes a `.sha256` file
+
+4. **Release** – a second job on Ubuntu downloads the package and runs `gh release create`, which also creates the tag on the merge commit
+</Steps>
+
+:::tip
+The `concurrency` block makes release runs wait for each other. Two quick merges therefore never get the same version number.
+:::
+
+## Complete workflow
+
+```yaml title=".github/workflows/release.yml"
+# Build, test and package on every pull request; on every merge into main, also publish
+# a versioned GitHub release with the packaged app attached.
+#
+# Version scheme: YYYY.MM-N (UTC year and month, N counts up within the month, starting at 1),
+# e.g. 2026.12-1, 2026.12-2, 2027.01-1. The version is built into the exe (title bar, About).
+#
+#   pull_request -> build + test + package as a run artifact (preview version, no release)
+#   push to main -> build + test + package -> tag YYYY.MM-N + GitHub release with the zip
+#   manual run   -> same as a push to main, for the selected branch's latest commit
+
+name: Build and release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Releases run one after another, so two merges never get the same version number.
+# Pull request runs are per PR, and a new push cancels the PR's previous run.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  build:
+    name: Build, test, package
+    runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      existing: ${{ steps.version.outputs.existing }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all tags, to find the next version number
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          $pattern = '^(?<year>\d{4})\.(?<month>\d{2})-(?<n>\d+)$'
+
+          # A re-run of a commit that already has a version keeps that version.
+          $existing = git tag --points-at HEAD | Where-Object { $_ -match $pattern } | Select-Object -First 1
+          if ($existing -and $env:GITHUB_EVENT_NAME -ne 'pull_request') {
+            $tag = $existing
+            $null = $tag -match $pattern
+            $numeric = '{0}.{1}.{2}' -f $Matches.year, [int]$Matches.month, $Matches.n
+          }
+          else {
+            $now = [DateTime]::UtcNow
+            $prefix = $now.ToString('yyyy.MM')
+            $numbers = git tag --list "$prefix-*" | ForEach-Object { if ($_ -match $pattern) { [int]$Matches.n } }
+            $next = (($numbers | Measure-Object -Maximum).Maximum ?? 0) + 1
+            $tag = "$prefix-$next"
+            $numeric = '{0}.{1}.{2}' -f $now.Year, $now.Month, $next
+          }
+
+          # Pull requests build a preview of the version a merge would get.
+          $display = $env:GITHUB_EVENT_NAME -eq 'pull_request' ? "$tag-pr$($env:PR_NUMBER)" : $tag
+
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "existing=$([bool]$existing)".ToLower() >> $env:GITHUB_OUTPUT
+          "display=$display" >> $env:GITHUB_OUTPUT
+          "numeric=$numeric" >> $env:GITHUB_OUTPUT
+          "### Version ``$display``" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "Version: $display (assembly $numeric)"
+
+      - name: Restore
+        run: dotnet restore Batch.File.Executor.sln
+
+      - name: Build
+        run: dotnet build Batch.File.Executor.sln -c Release --no-restore -warnaserror -p:Version=${{ steps.version.outputs.numeric }} -p:InformationalVersion=${{ steps.version.outputs.display }}
+
+      - name: Test
+        run: dotnet test Unit.Tests -c Release --no-build --logger "trx;LogFileName=test-results.trx" --results-directory TestResults
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          $name = "BatchFileExecutor-${{ steps.version.outputs.display }}"
+          dotnet publish Batch.File.Executor -c Release -r win-x64 --no-restore -o "dist/$name" `
+            -p:Version=${{ steps.version.outputs.numeric }} -p:InformationalVersion=${{ steps.version.outputs.display }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # editor.html and Monaco must sit next to the exe, or the editor stays blank.
+          foreach ($required in "Batch.File.Executor.exe", "editor.html", "Lib/Monaco/min/vs/editor/editor.main.js") {
+            if (-not (Test-Path "dist/$name/$required")) { throw "Publish output is missing $required" }
+          }
+
+          # One folder inside the zip, so extracting it gives BatchFileExecutor-<version>\...
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name-win-x64.zip"
+          $hash = (Get-FileHash "dist/$name-win-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name-win-x64.zip" | Set-Content -Encoding ascii "dist/$name-win-x64.zip.sha256"
+          Remove-Item -Recurse "dist/$name"
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: BatchFileExecutor-${{ steps.version.outputs.display }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: GitHub release
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BatchFileExecutor-${{ needs.build.outputs.tag }}
+          path: dist
+
+      - name: Create or update release ${{ needs.build.outputs.tag }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # Re-run of an already released commit: replace the files.
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            # Creates the tag on this commit; the notes list the PRs merged since the last release.
+            gh release create "$TAG" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Batch File Executor $TAG" \
+              --generate-notes
+          fi
+          echo "### Released [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
+```
+
+## Downloading a release
+
+<Steps>
+1. Open the [latest release](https://github.com/santhosh2r2/Batch-File-Executor/releases/latest) and download `BatchFileExecutor-<version>-win-x64.zip`
+
+2. Optionally compare the checksum with the `.sha256` file:
+
+    ```powershell
+    (Get-FileHash .\BatchFileExecutor-2026.12-2-win-x64.zip -Algorithm SHA256).Hash.ToLower()
+    ```
+
+3. Extract the zip and start `Batch.File.Executor.exe`. Keep the folder together: the editor is loaded from `editor.html` and `Lib\` next to the `exe`
+</Steps>

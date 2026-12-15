@@ -1,0 +1,44 @@
+---
+title: Conclusion
+type: content
+authors: sramesh
+---
+import ActionCard from "../../../../components/ui/ActionCard.astro";
+import { Steps } from '@astrojs/starlight/components';
+
+With this project, I was able to discover multiple aspects of building and deploying a `.net windows forms` project using currently available tools, from a mockup to an app that is released automatically with every change.
+
+Especially covering the following topics
+
+<Steps>
+1. Setting up `.net 8` projects: a Core library, a Windows Forms app and a `unit test` project
+
+2. `Entity Framework` as an ORM to access the `SQLite` database
+
+3. `NLog` logging framework, writing to files and to the database
+
+4. Running batch files in the background with `System.Diagnostics.Process` and capturing their output
+
+5. A modern Windows Forms UI built in code: borderless windows, a light and a dark theme, and the `Monaco` editor in `WebView2`
+
+6. `xUnit` testing framework, with SQLite in memory and real `cmd.exe` runs
+
+7. Publishing a self-contained single-file `exe`
+
+8. `CI/CD` using GITLAB and GitHub Actions, with an automatic release for every merged pull request
+</Steps>
+
+## Lessons learned
+
+- **Keep logic out of the forms.** Moving the data model and the services into a Core library made them testable without a window
+- **Never depend on the current folder.** The database next to the `exe` broke as soon as the app was started from a shortcut; everything now lives in `%LOCALAPPDATA%`
+- **Single-file publish needs care.** Files loaded at runtime (here the Monaco editor) must be excluded from the bundle, otherwise they are missing
+- **A browser control has its own keyboard.** Shortcuts pressed in `WebView2` never reach the form; the editor forwards them as messages
+- **Store dates in UTC** and convert them only for display
+- **Automate the boring parts.** With a workflow that versions and releases every merge, a new version is one click on *Merge*
+
+The analytics and metrics part, left out in the first version, is now done.
+
+<ActionCard icon="github" title="GitHub" description="Source code and documentation" href="https://github.com/santhosh2r2/Batch-File-Executor" />
+
+<ActionCard icon="rocket" title="Latest release" description="Download the app" href="https://github.com/santhosh2r2/Batch-File-Executor/releases/latest" />

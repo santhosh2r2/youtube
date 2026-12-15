@@ -3,44 +3,106 @@ title: CI/CD using GITLAB
 type: content
 authors: sramesh
 ---
-import { Steps, Aside } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
 > CI/CD is a continuous method of software development, where you continuously build, test, deploy, and monitor iterative code changes. This iterative process helps reduce the chance that you develop new code based on buggy or failed previous versions. GitLab CI/CD can catch bugs early in the development cycle, and help ensure that the code deployed to production complies with your established code standards.
+
+:::note
+The project builds and releases on [GitHub Actions](./07-ci-cd-using-github-actions); this GitLab pipeline does the same build, test and publish for a GitLab-hosted copy on a self-hosted Windows runner.
+:::
 
 <Steps>
 1. Create a `.gitlab-ci.yml` file at the root of the project solution folder
 
     ```yml title=".gitlab-ci.yml"
-    # https://gitlab.com/gitlab-org/gitlab/-/blob/main/lib/gitlab/ci/templates/dotNET-Core.gitlab-ci.yml
-    image: mcr.microsoft.com/dotnet/sdk:7.0
+    # Batch file executor – build, test and publish on a Windows runner.
+    #
+    # The app is a .NET 8 WinForms app and its tests run cmd.exe, so every job needs Windows
+    # with the .NET 8 SDK. The jobs pick the runner by the tag below:
+    #   - self-hosted runner (shell executor, PowerShell): register it with the tag "windows"
+    #   - GitLab.com hosted runner: change the tag to "saas-windows-medium-amd64"
+    #     (install the .NET 8 SDK in before_script if the image does not have it)
+
+    stages:
+      - build
+      - test
+      - publish
+
+    default:
+      tags:
+        - windows
 
     variables:
-      OBJECTS_DIRECTORY: "obj"
-      NUGET_PACKAGES_DIRECTORY: ".nuget"
-      SOURCE_CODE_PATH: "*/*/"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
+      CONFIGURATION: "Release"
 
     cache:
-      key: "$CI_JOB_STAGE-$CI_COMMIT_REF_SLUG"
+      key:
+        files:
+          - Batch.File.Executor/Batch.File.Executor.csproj
+          - Batch.File.Executor.Core/Batch.File.Executor.Core.csproj
+          - Unit.Tests/Unit.Tests.csproj
       paths:
-        - "$SOURCE_CODE_PATH$OBJECTS_DIRECTORY/project.assets.json"
-        - "$SOURCE_CODE_PATH$OBJECTS_DIRECTORY/*.csproj.nuget.*"
-        - "$NUGET_PACKAGES_DIRECTORY"
-      policy: pull-push
+        - .nuget/packages/
 
     before_script:
-      - "dotnet restore --packages $NUGET_PACKAGES_DIRECTORY"
+      - dotnet --info
+      - dotnet restore Batch.File.Executor.sln
 
     build:
       stage: build
       script:
-        - "dotnet build --no-restore"
+        - dotnet build Batch.File.Executor.sln -c $env:CONFIGURATION --no-restore -warnaserror
 
-    deploy:
-      stage: deploy
-      script: 
-        - dotnet publish Batch.File.Executor /p:Configuration=Release /p:PublishProfile=FolderProfile
+    test:
+      stage: test
+      script:
+        - dotnet test Unit.Tests -c $env:CONFIGURATION --no-restore
+          --logger "junit;LogFilePath=$env:CI_PROJECT_DIR/TestResults/junit.xml"
+          --collect "XPlat Code Coverage" --results-directory "$env:CI_PROJECT_DIR/TestResults"
+      coverage: '/Line coverage: \d+(?:\.\d+)?%/'
+      after_script:
+        # Print a line-coverage figure for the "coverage" regex above.
+        - |
+          $report = Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
+          if ($report) {
+            $rate = ([xml](Get-Content $report.FullName)).coverage.'line-rate'
+            "Line coverage: {0:N1}%" -f ([double]$rate * 100)
+            Copy-Item $report.FullName TestResults/coverage.cobertura.xml
+          }
+      artifacts:
+        when: always
+        expire_in: 2 weeks
+        reports:
+          junit: TestResults/junit.xml
+          coverage_report:
+            coverage_format: cobertura
+            path: TestResults/coverage.cobertura.xml
+
+    # Single-file exe + editor.html + Lib\ (Monaco), as a downloadable job artifact.
+    # Runs on the default branch and on tags; a tag such as 2026.12-1 names the download.
+    publish:
+      stage: publish
+      rules:
+        - if: $CI_COMMIT_TAG
+        - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      script:
+        - dotnet publish Batch.File.Executor -c $env:CONFIGURATION -r win-x64 --no-restore -o publish
+        - |
+          foreach ($required in "publish/Batch.File.Executor.exe", "publish/editor.html", "publish/Lib/Monaco/min/vs/editor/editor.main.js") {
+            if (-not (Test-Path $required)) { throw "Publish output is missing $required" }
+          }
+      artifacts:
+        name: "BatchFileExecutor-$CI_COMMIT_REF_SLUG"
+        expire_in: 3 months
+        paths:
+          - publish/
       environment: production
     ```
+
+    The app is a Windows (WinForms) app and the tests run `cmd.exe`, so every job needs a **Windows** runner with the .NET 8 SDK. The jobs select it by the tag `windows`.
 
 2. Install `Gitlab Runner`
     - Download the setup file from the official Gitlab website. [Download link](https://docs.gitlab.com/runner/install/windows.html)
@@ -50,7 +112,7 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 
     - Open the project website in gitlab.
       ![CI-SETTINGS](./img/04/16.png)
-    - Assign a name, description (optional)
+    - Assign a name, description (optional) and the tag `windows`, which the jobs in `.gitlab-ci.yml` select
       ![CI-SETTINGS](./img/04/17.png)
     - Setup the runner on the windows pc
       ![CI-SETTINGS](./img/04/18.png)
