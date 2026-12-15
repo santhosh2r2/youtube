@@ -6,658 +6,422 @@ authors: sramesh
 import { FileTree, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 import ActionCard from "../../../../components/ui/ActionCard.astro";
 
-<ActionCard icon="github" title="GitHub" description="Link to repo" href="https://github.com/santhosh2r2/batch-file-executor" />
+<ActionCard icon="github" title="GitHub" description="Link to repo" href="https://github.com/santhosh2r2/Batch-File-Executor" />
 
 ###### Below is the project solution structure
 
-<FileTree  >
-- .gitattributes
-- .gitignore
+The solution has three projects. Everything that can be tested without a window lives in `Batch.File.Executor.Core`; the WinForms project only builds the screens and calls the Core services.
+
+<FileTree>
+- .github
+  - workflows
+    - release.yml                   # build every PR, release every merge
 - .gitlab-ci.yml
 - Batch.File.Executor.sln
-- Batch.File.Executor.sln.DotSettings.user
 - LICENSE.txt
 - README.md
-- Batch.File.Executor               # WinForms project
-	-   Batch.File.Executor.csproj
-	-   Batch.File.Executor.csproj.user
-	-   editor.html
-	-   MainForm.cs
-        -   MainForm.Designer.cs
-        -   MainForm.resx
-	-   NLog.config
-	-   **Program.cs**
-	- Controllers
-		- AppControllerBase.cs
-		- BatchFileAppController.cs
-		- ExecuteFileController.cs
-		- LogController.cs
-    - Lib
-	- Monaco
-		- ...                       # library comes here
-    - Models
-        - Datamodel.cs
-    - Properties
-        - PublishProfiles
-            - FolderProfile.pubxml
-            - FolderProfile.pubxml.user
-    - Resources
-    - $this.Icon.ico
-    - Service
-        - AppLogger.cs
-    - UserControls
-        - MainView.cs
-            - MainView.Designer.cs
-            - MainView.resx
+- docs                              # user guide, architecture, database, development
+- Batch.File.Executor.Core          # data and services, no UI (net8.0)
+  - Batch.File.Executor.Core.csproj
+  - **AppPaths.cs**                 # database, logs and settings locations
+  - Models
+    - Datamodel.cs                  # entities and DbContext
+  - Service
+    - AppLogger.cs                  # NLog, configured in code
+    - AppSettings.cs                # settings.json (theme)
+    - BatchFileStore.cs             # read and write files and logs
+    - BatchFileValidator.cs
+    - BatchScript.cs                # prepare scripts, detect pause
+    - **ExecutionService.cs**       # run a batch file
+    - StatsService.cs               # analytics
+- Batch.File.Executor               # WinForms app (net8.0-windows)
+  - Batch.File.Executor.csproj
+  - **Program.cs**
+  - editor.html                     # Monaco editor page
+  - Lib
+    - Monaco
+      - …                           # library comes here
+  - Resources
+    - app.ico
+  - UI
+    - BorderlessForm.cs             # shared window frame
+    - Controls.cs                   # rounded panels, icon buttons, …
+    - MainForm.cs
+    - Theme.cs                      # dark and light palette
+    - AppInfo.cs
     - Views
-        - DialogBase.cs
-            - DialogBase.Designer.cs
-            - DialogBase.resx
-        - DialogNewFile.cs
-            - DialogNewFile.Designer.cs
-            - DialogNewFile.resx
-        - DialogUpload.cs
-            - DialogUpload.Designer.cs
-            - DialogUpload.resx
-- Unit.Tests                        # Tests
-    - Database_Reset.cs
-    - NLog.config
-    - Test_EF_Database.cs
-    - Test_Execution.cs
-    - Test_NLog.cs
-    - Unit.Tests.csproj
-	- Models
-		- Datamodel.cs
-            
+      - MainView.cs
+      - EditorView.cs
+      - AnalyticsView.cs
+      - FileSettingsView.cs
+      - LogViewer.cs
+    - Dialogs
+      - DialogForm.cs
+      - NewFileDialog.cs
+      - UploadDialog.cs
+      - AboutDialog.cs
+      - AppSettingsDialog.cs
+- Unit.Tests                        # xUnit tests against Core (net8.0)
+  - Unit.Tests.csproj
+  - TempDataFolder.cs
+  - Test_BatchScript.cs
+  - Test_EF_Database.cs
+  - Test_ExecutionService.cs
+  - Test_NLog.cs
+  - Test_StoreAndStats.cs
 </FileTree>
 
+:::note
+There are no `.Designer.cs` files: the user interface is built in code, so it can follow the light and dark theme at runtime.
+:::
 
 ## Application setup
 
-- Create a Windows Forms C# project in visual studio
-- Create also a Unit Test project
+- Create a class library `Batch.File.Executor.Core` (.NET 8) for the data model and the services
+- Create a Windows Forms C# project `Batch.File.Executor` (.NET 8) that references the Core library
+- Create a unit test project `Unit.Tests` (xUnit, .NET 8) that references the Core library
 
 ### Nuget Packages
 
-- Packages for `Windows Forms C#` project
+- Packages for the `Core` library
+
+    - Microsoft.EntityFrameworkCore (8.0.8)
+    - Microsoft.EntityFrameworkCore.Sqlite (8.0.8)
+    - NLog (5.3.3)
+    - NLog.Database (5.3.3)
+
+- Packages for the `Windows Forms C#` project (EF Core and NLog come through the Core reference)
 
     - FontAwesome.Sharp (6.6.0)
-    - Microsoft.EntityFrameworkCore (8.0.8) 
-    - Microsoft.EntityFrameworkCore.Sqlite (8.0.8) 
-    - Microsoft.EntityFrameworkCore.Tools (8.0.8) 
     - Microsoft.Web.WebView2 (1.0.2739.15)
-    - NLog (5.3.3)
-    - NLog.Databases (5.3.3)
-    - NLog.Extensions.Logging (5.3.12)
-    - System.Data.SQLite (1.0.118)
 
-- Packages for `Unit Test` project
+- Packages for the `Unit Test` project
 
-    - coverlet.collector (6.0.2) 
-    - Microsoft.EntityFrameworkCore (8.0.8) 
-    - Microsoft.EntityFrameworkCore.InMemory (8.0.8) 
-    - Microsoft.EntityFrameworkCore.Tools (8.0.8) 
-    - Microsoft.Web.WebView2 (1.0.2739.15)
-    - NLog (5.3.3)
-    - NLog.Databases (5.3.3)
-    - NLog.Extensions.Logging (5.3.12)
-    - System.Data.SQLite (1.0.118)
+    - coverlet.collector (6.0.2)
+    - JunitXml.TestLogger (4.1.0)
+    - Microsoft.NET.Test.Sdk (17.11.0)
     - xunit (2.9.0)
     - xunit.runner.visualstudio (2.8.2)
 
+### Data location
+
+The database, the log files and the settings are stored per user in `%LOCALAPPDATA%\BatchFileExecutor`, never next to the `exe`. That way the app works the same when it is started from a shortcut or from the published single-file `exe`, and a new version can simply replace the old one.
+
+```c# title="file: AppPaths.cs"
+public static class AppPaths
+{
+    public const string DatabaseFileName = "BatchExecutor.db";
+
+    /// Folder of the running executable: editor.html and Lib/.
+    public static string AppDirectory => AppContext.BaseDirectory;
+
+    /// Writable per-user folder for the database and log files.
+    public static string DataDirectory { get; private set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "BatchFileExecutor");
+
+    public static string DatabaseFile => Path.Combine(DataDirectory, DatabaseFileName);
+    public static string LogDirectory => Path.Combine(DataDirectory, "logs");
+    public static string ConnectionString => $"Data Source={DatabaseFile}";
+
+    /// Redirects all data to another folder (tests, BATCH_EXECUTOR_DATA).
+    public static void UseDataDirectory(string directory) => DataDirectory = directory;
+}
+```
+
 ### Log configuration
 
-In this project, the logging of system and user actions are saved to `SQLite` database and alternatively as files. To achieve this, we will be using `NLog` framework.
+In this project, the logging of system and user actions are saved to the `SQLite` database and alternatively as files. To achieve this, we will be using the `NLog` framework.
 
-- NLog internal configuration - for the logging framework itself
-    - `internalLogLevel` - level of logging required for viewing
-    - `internalLogFile` - location of the `NLog` Logging
+- `Targets` in NLog define where the logs are to be sent. This could be console, file or even database. For this project, we are going to save the logs in files (maximum 4 archives of 1 MB) and to the SQLite database itself
 
-- `Targets` in NLog define where the logs are to be sent. This could be console, file or even database. For this project, we are going to save the logs in file (maximum 4 files) and to SQLite database itself
+    - For the file target, `Layout` defines how each line is formatted.
+    - For the database target, `CommandText` defines how each entry is saved to the database. The parameters used in the command text each have a `layout`. `AllowDbNull` stores an empty batch file id as `NULL` for app-level messages.
 
-    - For the file target, `layout` attribute defines how each line is formatted.
-    - For the database target, `commandText` element defines how each entry is saved to the database. `parameter` are defined in the command text, which then can have an element describing the `layout`
+- `Rules` define which logger is allowed to write to the target. Logging granularity is set with the minimum level (`Info`).
 
-- `Rules` define which logger is allowed to write to the target. Logging granularity can be set with the attribute `minlevel`
+The configuration is done in code instead of an `NLog.config` file, so the targets always point to the paths from `AppPaths`.
 
-Refer the entire configuration of the `NLog` below.
+```c# title="file: Service\AppLogger.cs"
+public static void Configure(LogLevel? minLevel = null)
+{
+    minLevel ??= LogLevel.Info;
+    var config = new LoggingConfiguration();
 
-```xml title="NLog.config"
-<?xml version="1.0" encoding="utf-8" ?>
-<nlog xmlns="http://www.nlog-project.org/schemas/NLog.xsd" 
-      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	internalLogLevel="Debug"
-	internalLogFile="c:\temp\nlog-internal.txt"
-	internalLogToConsole="true"
-	throwConfigExceptions="true"
-	>
-	<targets>
-		<target name="file" xsi:type="File"
-		        layout="${longdate} | ${logger} | ${level:uppercase=true} | ${event-properties:item=batchFileId} | ${message}${exception:format=ToString}"
-		        fileName="C:/Temp/logs/AppLog.${shortdate}.txt"
-		        maxArchiveFiles="4"
-		        archiveAboveSize="10240" />
+    var file = new FileTarget("file")
+    {
+        FileName = Path.Combine(AppPaths.LogDirectory, "AppLog.${shortdate}.txt"),
+        Layout = "${longdate} | ${level:uppercase=true} | ${event-properties:item=BatchFileId} | ${message}",
+        MaxArchiveFiles = 4,
+        ArchiveAboveSize = 1024 * 1024,
+    };
 
-		<target xsi:type="Database" name="database">
-			<dbProvider>System.Data.SQLite.SQLiteConnection, System.Data.SQLite</dbProvider>
-			<connectionString>Data Source=batchfileexecutor.db;Version=3;</connectionString>
-			<commandType>Text</commandType>
-			<commandText>
-				INSERT INTO Log
-				(LogDate, Level, BatchFileId, Message)
-				VALUES
-				(@logdate, @level, @batchfileid, @message)
-			</commandText>
+    var database = new DatabaseTarget("database")
+    {
+        DBProvider = "Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite",
+        ConnectionString = AppPaths.ConnectionString,
+        CommandType = CommandType.Text,
+        CommandText = "INSERT INTO Log (LogDate, Level, BatchFileId, Message) VALUES (@logdate, @level, @batchfileid, @message)",
+    };
+    database.Parameters.Add(new DatabaseParameterInfo("@logdate", "${date:universalTime=true:format=yyyy-MM-dd HH\\:mm\\:ss.fffffff}"));
+    database.Parameters.Add(new DatabaseParameterInfo("@level", "${level:uppercase=true}"));
+    database.Parameters.Add(new DatabaseParameterInfo("@batchfileid", "${event-properties:item=BatchFileId}")
+    {
+        DbType = nameof(DbType.Int32),
+        AllowDbNull = true, // missing property => NULL instead of ''
+    });
+    database.Parameters.Add(new DatabaseParameterInfo("@message", "${message}"));
 
-			<parameter name="@logdate" layout="${longdate:universalTime=true}" />
-			<parameter name="@level" layout="${level:uppercase=true}" />
-			<parameter name="@batchfileid" layout="${event-properties:item=BatchFileId}" />
-			<parameter name="@message" layout="${message}" />
+    config.AddRule(minLevel, LogLevel.Fatal, database);
+    config.AddRule(minLevel, LogLevel.Fatal, file);
+    LogManager.Configuration = config;
+}
+```
 
-		</target>
+```c# title="file: Program.cs"
+ApplicationConfiguration.Initialize();
 
-	</targets>
+// Database first: the NLog database target writes into its Log table.
+BatchFileExecutorContext.EnsureDatabase();
+AppLogger.Configure();
+ThemeManager.Load();
+ExecutionService.CleanupStaleScripts(TimeSpan.FromDays(1));
 
-	<rules>
-		<logger name="*" minlevel="Trace" writeTo="database" />
-		<logger name="*" minlevel="Trace" writeTo="file" />
-	</rules>
-</nlog>
+Application.Run(new MainForm());
 ```
 
 ## Important code snippets
 
-```c# title="file: Datamodel.cs"
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
+### Data model
 
-namespace Batch.File.Executor.Models;
+The entities and the tables are described on the [Database schema](./03-database-schema) page. The relationships and delete rules are configured in the `DbContext`:
 
-[Table("BatchFile")]
-public class BatchFile
+```c# title="file: Models\Datamodel.cs"
+protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
-    public int Id { get; set; }
-    public string display_name { get; set; }
-    public DateTime created_at { get; set; }
-    public DateTime? last_modified_at { get; set; }
-    public string text { get; set; }
-    public DateTime? last_executed_at { get; set; }
-    public string? comment { get; set; }
+    modelBuilder.Entity<BatchFile>()
+        .HasIndex(b => b.display_name)
+        .IsUnique();
 
-    public ICollection<ExecutionLog> ExecutionLogs { get; set; } = new List<ExecutionLog>();
-    public ICollection<Log> Logs { get; set; } = new List<Log>();
-}
+    // Execution history belongs to the file and goes with it.
+    modelBuilder.Entity<ExecutionLog>()
+        .HasOne(e => e.BatchFile)
+        .WithMany(b => b.ExecutionLogs)
+        .HasForeignKey(e => e.BatchFileId)
+        .OnDelete(DeleteBehavior.Cascade);
 
-[Table("ExecutionLog")]
-public class ExecutionLog
-{
-    public int Id { get; set; }
-    public DateTime time_start { get; set; }
-    public DateTime time_end { get; set; }
-    public int BatchFileId { get; set; }
-    public BatchFile BatchFile { get; set; }
-
-    public override string ToString() => $"Execution ID ({Id}): {time_start} - {time_end}";
-}
-[Table("Log")]
-public class Log
-{
-    public int Id { get; set; }
-    public DateTime LogDate { get; set; }
-    public string Level { get; set; }
-    public string Message { get; set; }
-    public int BatchFileId { get; set; }
-    public BatchFile BatchFile { get; set; }
-}
-
-public class LogItem(Log log)
-{
-    public Log Log => log;
-    public string FullMessasge => $"{Log.LogDate.ToLocalTime():yyyy-MM-dd HH:mm:ss} [{Log.Level}]    {Log.Message}";
-    public int Id => Log.Id;
-}
-
-public class BatchFileExecutorContext : DbContext
-{
-    public BatchFileExecutorContext() { }
-    public BatchFileExecutorContext(DbContextOptions<BatchFileExecutorContext> options) : base(options) { }
-
-    // Entities
-    public DbSet<BatchFile> BatchFiles { get; set; }
-    public DbSet<ExecutionLog> ExecutionLogs { get; set; }
-    public DbSet<Log> Logs { get; set; }
-
-    // Connection Builder
-    protected override void OnConfiguring(DbContextOptionsBuilder? optionsBuilder)
-    {
-        if (optionsBuilder is { IsConfigured: false })
-        {
-            optionsBuilder.UseSqlite(@"Data Source=batchfileexecutor.db");
-        }
-    }
+    // Log lines outlive the file: the link is cleared instead.
+    modelBuilder.Entity<Log>()
+        .HasOne(l => l.BatchFile)
+        .WithMany(b => b.Logs)
+        .HasForeignKey(l => l.BatchFileId)
+        .IsRequired(false)
+        .OnDelete(DeleteBehavior.SetNull);
 }
 ```
 
-```c# title="file: Service\AppLogger.cs"
-using NLog;
+### Executing a batch file
 
-namespace Batch.File.Executor.Service;
+`ExecutionService.RunAsync` runs a file in the background, so the window never freezes. The script is written to a temporary `.bat` file and started in one of three modes:
 
-public class AppLogger
+| Mode | When | Output |
+|---|---|---|
+| Captured | default | hidden window; each line of the output goes to the log |
+| Console window | "Add pause at the end of file" is on | visible window; close it to finish |
+| Administrator | "Run as administrator" is on | UAC prompt, visible window; start, end and exit code are logged |
+
+```c# title="file: Service\ExecutionService.cs (captured mode)"
+var startInfo = new ProcessStartInfo("cmd.exe", $"/d /c \"\"{scriptPath}\"\"")
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    UseShellExecute = false,
+    CreateNoWindow = true,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+    RedirectStandardInput = true, // a stray prompt reads end-of-input instead of hanging
+    StandardOutputEncoding = BatchScript.ConsoleEncoding,
+    StandardErrorEncoding = BatchScript.ConsoleEncoding,
+};
 
-    public void Write(LogLevel logLevel, int batchFileId, string message)
-    {
-        var logEventInfo = new LogEventInfo(logLevel, Logger.Name, message)
-        {
-            Properties =
-            {
-                ["BatchFileId"] = batchFileId,
-            }
-        };
+using var process = new Process { StartInfo = startInfo };
+process.OutputDataReceived += (_, e) => LogLine(file.Id, LogLevel.Info, e.Data);
+process.ErrorDataReceived += (_, e) => LogLine(file.Id, LogLevel.Warn, e.Data);
 
-        Logger.Log(logEventInfo);
-    }
-}
+process.Start();
+process.StandardInput.Close();
+process.BeginOutputReadLine();
+process.BeginErrorReadLine();
+
+await process.WaitForExitAsync(cancellationToken);
+return process.ExitCode;
 ```
 
+After the run, an `ExecutionLog` row with start, end and exit code is saved and `last_executed_at` is updated.
+
+:::tip
+`cmd.exe` reads `.bat` files in the console (OEM) code page. Writing the script and reading its output in that code page keeps characters like `ä`, `ö`, `ü` and `ß` intact.
+:::
 
 ## UI development
-![app](./img/04/1.png)
+![app](./img/04/ui-main.png)
 
 <Steps>
-1. `MainView` - consist of the batch file along with start and delete buttons
-2. `Sidebar` - actions for create and uploading files, lists available batch files for ExecuteFileController
-3. `Logger` - displays the user and system action
+1. `Sidebar` - actions for creating and uploading files and the app settings, lists the available batch files
+2. `MainView` - the selected batch file in the editor, with the buttons to run, delete, edit, show analytics and file settings
+3. `Logger` - displays the user and system actions, newest first
 </Steps>
 
 ### Mainview
 
-The main view consists of filename, start button and delete button.
+The main view consists of the filename and the toolbar above the editor. The toolbar switches between the editor, the analytics page and the file settings.
 
-![main-view](./img/04/2.png)
+| Analytics | File settings (light theme) |
+|---|---|
+| ![analytics](./img/04/ui-analytics.png) | ![file settings](./img/04/ui-file-settings.png) |
 
-Check the tabs for the integration of `Monaco` editor which powers the VSCode.
+Check the tabs for the integration of the `Monaco` editor which powers VSCode.
 
 <Tabs>
-<TabItem label="Part of the Editor" icon='seti:c-sharp'>
-
-```c#
-    #region Monaco Editor
-
-    // Method to set content dynamically in the Monaco Editor
-    private async void SetEditorContent(string content)
-    {
-        // Execute JavaScript in the WebView2 to update the editor content
-        var script = $"setEditorContent({EscapeJavaScriptString(content)});";
-        if (webView21.CoreWebView2 != null) await webView21.ExecuteScriptAsync(script);
-    }
-
-    // Utility method to escape JavaScript strings to prevent errors
-    private static string EscapeJavaScriptString(string s)
-    {
-        return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r") + "\"";
-    }
-
-
-    private async void InitializeWebView2Async()
-    {
-        // Ensure WebView2 is ready before loading the content
-        await webView21.EnsureCoreWebView2Async(null);
-
-        // Get the path of the HTML file containing the Monaco Editor
-        var currentDirectory = Directory.GetCurrentDirectory();
-        var editorHtmlPath = Path.Combine(currentDirectory, "editor.html");
-
-        // Load the editor.html file into the WebView2
-        webView21.Source = new Uri(editorHtmlPath);
-
-    }
-    #endregion
-```
-</TabItem>
-
 <TabItem label="editor.html" icon="seti:html">
 ```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monaco Editor</title>
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-        }
+<script>
+    // Called from C# (EditorView). Calls made before Monaco has loaded are kept
+    // and applied once the editor exists, so the first file is never lost.
+    let editor = null;
+    let pending = { content: '', readOnly: true, theme: 'vs-dark' };
 
-        #container {
-            width: 100%;
-            height: 100vh;
-        }
-    </style>
-    <script src="Lib/Monaco/min/vs/loader.js"></script>
-</head>
-<body>
-    <div id="container"></div>
-    <script>
-
-        let editor; // Declare the editor variable globally
-
-        // Configure the path to the local Monaco Editor files
-        require.config({
-            paths: {
-                'vs': 'Lib/Monaco/min/vs'
-            }
+    require.config({ paths: { 'vs': 'Lib/Monaco/min/vs' } });
+    require(['vs/editor/editor.main'], function () {
+        editor = monaco.editor.create(document.getElementById('container'), {
+            value: pending.content,
+            language: 'bat',
+            theme: pending.theme,
+            readOnly: pending.readOnly,
+            minimap: { enabled: false },
+            automaticLayout: true,
         });
-        require(['vs/editor/editor.main'], function () {
-            editor = monaco.editor.create(document.getElementById('container'), {
-                value: [
-                    'loading...',
-                ].join('\n'),
-                language: 'bat', // Set language to Batch script
-                minimap: { enabled: false }, // Hide the mini-map
-                theme: 'vs-light', // vs-dark
-                automaticLayout: true,  
-                wordWrap: "on",
-            });
-        });
+        // Keys pressed inside the browser never reach the WinForms window,
+        // so the app's shortcuts are forwarded as messages.
+        const post = (message) => window.chrome?.webview?.postMessage(message);
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => post('save'));
+        editor.addCommand(monaco.KeyCode.F5, () => post('run'));
+    });
 
-        // Function to set content dynamically from C#
-        function setEditorContent(content) {
-            if (editor) {
-                editor.setValue(content);
-            } else {
-                console.error("Editor is not initialized.");
-            }
-        }
-        // Function to get the content of the Monaco Editor
-        function getEditorContent() {
-            return editor ? editor.getValue() : '';
-        }
-    </script>
-</body>
-</html>
-
+    function setEditorContent(content) {
+        pending.content = content;
+        if (editor) editor.setValue(content);
+    }
+    function getEditorContent() {
+        return editor ? editor.getValue() : pending.content;
+    }
+    function setReadOnly(readOnly) { /* … */ }
+    function setTheme(dark) { /* … */ }
+</script>
 ```
 </TabItem>
 
-<TabItem label="Implementation in mainview.cs">
+<TabItem label="EditorView.cs" icon='seti:c-sharp'>
 ```c#
-#region Monaco Editor
-
-// Method to set content dynamically in the Monaco Editor
-private async void SetEditorContent(string content)
+private async Task InitializeAsync()
 {
-    // Execute JavaScript in the WebView2 to update the editor content
-    var script = $"setEditorContent({EscapeJavaScriptString(content)});";
-    if (webView21.CoreWebView2 != null) await webView21.ExecuteScriptAsync(script);
+    // Keep WebView2's cache in the writable data folder, not next to the exe.
+    var environment = await CoreWebView2Environment.CreateAsync(
+        userDataFolder: Path.Combine(AppPaths.DataDirectory, "WebView2"));
+    await _webView.EnsureCoreWebView2Async(environment);
+
+    // No browser shortcuts such as F5 (reload) inside the editor.
+    _webView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
+    _webView.CoreWebView2.WebMessageReceived += (_, e) =>
+    {
+        var message = e.TryGetWebMessageAsString();
+        if (message is "save" or "cancel" or "run") CommandReceived?.Invoke(message);
+    };
+
+    _webView.Source = new Uri(Path.Combine(AppPaths.AppDirectory, "editor.html"));
 }
 
-// Utility method to escape JavaScript strings to prevent errors
-private static string EscapeJavaScriptString(string s)
-{
-    return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r") + "\"";
-}
+// Strings are passed to JavaScript as JSON, so quotes and line breaks are safe.
+public Task SetContentAsync(string content) =>
+    RunAsync($"setEditorContent({JsonSerializer.Serialize(content)})");
 
-
-private async void InitializeWebView2Async()
-{
-    // Ensure WebView2 is ready before loading the content
-    await webView21.EnsureCoreWebView2Async(null);
-
-    // Get the path of the HTML file containing the Monaco Editor
-    var currentDirectory = Directory.GetCurrentDirectory();
-    var editorHtmlPath = Path.Combine(currentDirectory, "editor.html");
-
-    // Load the editor.html file into the WebView2
-    webView21.Source = new Uri(editorHtmlPath);
-
-}
-#endregion
+public async Task<string?> GetContentAsync() =>
+    JsonSerializer.Deserialize<string>(await _webView.ExecuteScriptAsync("getEditorContent()"));
 ```
 </TabItem>
 </Tabs>
 
-### DialogNewFile
+### NewFileDialog
 
-![dialog-newfile](./img/04/4.png)
+The file is checked while typing: the name must be unique, the content must not be empty and must not contain a `pause` command.
 
-### DialogUpload
+![dialog-newfile](./img/04/ui-new-file.png)
 
-- Upload multiple files
+### UploadDialog
 
-![dialog-uploadfile-multiple](./img/04/5.png)
+One or more `.bat` / `.cmd` files can be uploaded. The preview shows the content of a single file, or the result of the check for each file when several are selected.
 
-- Upload single file
+![dialog-uploadfile](./img/04/ui-upload.png)
 
-![dialog-uploadfile](./img/04/6.png)
+### AppSettingsDialog
 
-### LoggerView
+App statistics, database information and the switch between the dark and the light theme.
 
-![app-logger](./img/04/7.png)
+![dialog-appsettings](./img/04/ui-app-settings.png)
 
 ### UI - titbits
 
 Below I will show you essential code bits required to reproduce the Modern UI in Windows Forms.
 
-#### Modern UI
+#### Borderless window with rounded corners
 
-![main-ui](./img/04/9.png)
+All windows derive from `BorderlessForm`: no Windows frame, an own title bar, rounded corners, drag to move and resize from the edges.
 
-In the `MainForm.cs` file, 
-
-```c# title="Initialize private variables and function"
-    private int borderRadius = 10;
-    private int borderSize = 2;
-    private Color borderColor = Color.White;
-    private Color titlebarColor = Color.FromArgb(235, 235, 235);
-    private Color containerColor = Color.FromArgb(235, 235, 235);
-
-    void SetIconColors(Button control, Color color)
-    {
-        control.BackColor = color;
-        control.FlatAppearance.BorderColor = color;
-    }
-
-```
-
-```c# title="Main UI - border"
-
-#region curved border mainform and ui components
-//Drag Form
-[DllImport("user32.DLL", EntryPoint = "ReleaseCapture")]
-private extern static void ReleaseCapture();
-[DllImport("user32.DLL", EntryPoint = "SendMessage")]
-private extern static void SendMessage(System.IntPtr hWnd, int wMsg, int wParam, int lParam);
-
-protected override CreateParams CreateParams
+```c# title="file: UI\BorderlessForm.cs"
+protected override void OnHandleCreated(EventArgs e)
 {
-    get
+    base.OnHandleCreated(e);
+    // Windows 11 draws smooth native rounded corners; older versions fall back to a region.
+    var preference = 2; // DWMWCP_ROUND
+    _nativeCorners = DwmSetWindowAttribute(Handle, 33, ref preference, sizeof(int)) == 0
+                     && Environment.OSVersion.Version.Build >= 22000;
+}
+
+protected override void OnResize(EventArgs e)
+{
+    base.OnResize(e);
+    if (!_nativeCorners && WindowState == FormWindowState.Normal)
     {
-        CreateParams cp = base.CreateParams;
-        cp.Style |= 0x20000; // <--- Minimize borderless form from taskbar
-        return cp;
+        using var path = Drawing.RoundedRect(new RectangleF(0, 0, Width, Height), CornerRadius);
+        Region = new Region(path);
     }
 }
 
-// Private methods
-private GraphicsPath GetRoundedPath(Rectangle rect, float radius)
+// Drag the window by its title bar.
+private void OnTitleMouseDown(object? sender, MouseEventArgs e)
 {
-    GraphicsPath path = new GraphicsPath();
-    float curveSize = radius * 2F;
-
-    path.StartFigure();
-    path.AddArc(rect.X, rect.Y, curveSize, curveSize, 180, 90);
-    path.AddArc(rect.Right - curveSize, rect.Y, curveSize, curveSize, 270, 90);
-    path.AddArc(rect.Right - curveSize, rect.Bottom - curveSize, curveSize, curveSize, 0, 90);
-    path.AddArc(rect.X, rect.Bottom - curveSize, curveSize, curveSize, 90, 90);
-    path.CloseFigure();
-    return path;
-}
-
-private void FormRegionAndBorder(Form form, float radius, Graphics graph, Color borderColor, float borderSize)
-{
-    if (this.WindowState != FormWindowState.Minimized)
-    {
-        using (GraphicsPath roundPath = GetRoundedPath(form.ClientRectangle, radius))
-        using (Pen penBorder = new Pen(borderColor, borderSize))
-        using (Matrix transform = new Matrix())
-        {
-            graph.SmoothingMode = SmoothingMode.AntiAlias;
-            form.Region = new Region(roundPath);
-            if (borderSize >= 1)
-            {
-                Rectangle rect = form.ClientRectangle;
-                float scaleX = 1.0F - ((borderSize + 1) / rect.Width);
-                float scaleY = 1.0F - ((borderSize + 1) / rect.Height);
-
-                transform.Scale(scaleX, scaleY);
-                transform.Translate(borderSize / 1.6F, borderSize / 1.6F);
-
-                graph.Transform = transform;
-                graph.DrawPath(penBorder, roundPath);
-            }
-        }
-    }
-}
-
-private void ControlRegionAndBorder(Control control, float radius, Graphics graph, Color borderColor)
-{
-    using GraphicsPath roundPath = GetRoundedPath(control.ClientRectangle, radius);
-    using Pen penBorder = new(borderColor, 1);
-    graph.SmoothingMode = SmoothingMode.AntiAlias;
-    control.Region = new Region(roundPath);
-    graph.DrawPath(penBorder, roundPath);
-}
-
-private void MainForm_Paint(object sender, PaintEventArgs e)
-{
-    FormRegionAndBorder(this, borderRadius, e.Graphics, borderColor, borderSize);
-}
-
-
-private void MainForm_ResizeEnd(object sender, EventArgs e)
-{
-    this.Invalidate();
-}
-
-private void MainForm_SizeChanged(object sender, EventArgs e)
-{
-    this.Invalidate();
-}
-
-private void MainForm_Activated(object sender, EventArgs e)
-{
-    this.Invalidate();
-}
-
-// Drag and drop the titlebar
-private void panelTitleBar_MouseDown(object sender, MouseEventArgs e)
-{
+    if (e.Button != MouseButtons.Left) return;
     ReleaseCapture();
-    SendMessage(this.Handle, 0x112, 0xf012, 0);
-}
-
-private void MainForm_Resize(object sender, EventArgs e)
-{
-    this.Invalidate();
-    panelContainer.Invalidate();
-    panelSidebar.Invalidate();
-    panelMainView.Invalidate();
-}
-
-// Function which actually modifies the UI
-private void panelContainer_Paint(object sender, PaintEventArgs e)
-{
-    ControlRegionAndBorder(panelContainer, borderRadius - (borderSize / 2), e.Graphics, borderColor);
-}
-
-#endregion
-```
-
-Apply this for the rest of the containers - `panelLogs` `panelSidebar` and `panelMainView`
-
-```c#
-private void panelSidebar_Paint(object sender, PaintEventArgs e)
-{
-    ControlRegionAndBorder(panelSidebar, 10, e.Graphics, borderColor);
-}
-
-private void panelLogs_Paint(object sender, PaintEventArgs e)
-{
-    ControlRegionAndBorder(panelLogs, 10, e.Graphics, borderColor);
-}
-
-private void panelMainView_Paint(object sender, PaintEventArgs e)
-{
-    ControlRegionAndBorder(panelMainView, 10, e.Graphics, borderColor);
+    SendMessage(Handle, 0xA1, 0x2, 0); // WM_NCLBUTTONDOWN, HTCAPTION
 }
 ```
 
-#### App - Windows buttons
+#### Light and dark theme
 
-![window buttons](./img/04/8.png)
+Colours are never set directly on a control. Each theme is a `Palette` of colour roles, and `ThemeManager.Apply` colours a whole control tree. Switching the theme in the app settings re-applies the palette to every open window.
 
-```c# title="Functions for 'Window buttons'"
+```c# title="file: UI\Theme.cs"
+public sealed record Palette(AppTheme Theme, Color Window, Color Surface, Color Border,
+    Color Text, Color MutedText, Color Selection, Color Accent, Color Success, Color Danger, Color Warning /* … */);
 
-// Enum
-enum ScreenSizeMode
+public static void Apply(Control control, Palette p, Color background)
 {
-    WithTaskbar,
-    FullScreen,
-    Normal,
-    Minimized
-}
-
-private ScreenSizeMode _screenSize = ScreenSizeMode.Normal;
-
-// Function for the `middle` button
-private void btnMaximize_Click_1(object sender, EventArgs e)
-{
-    switch (_screenSize)
+    switch (control)
     {
-        case ScreenSizeMode.Normal:
-            {
-                _screenSize = ScreenSizeMode.WithTaskbar;
-                if (Screen.PrimaryScreen != null) this.MaximumSize = Screen.PrimaryScreen.WorkingArea.Size;
-                WindowState = FormWindowState.Maximized;
-                btnMaximize.IconChar = IconChar.Expand;
-                break;
-            }
-        case ScreenSizeMode.WithTaskbar:
-            {
-                WindowState = FormWindowState.Normal;
-                if (Screen.PrimaryScreen != null) this.MaximumSize = Screen.PrimaryScreen.Bounds.Size;
-                WindowState = FormWindowState.Maximized;
-                _screenSize = ScreenSizeMode.FullScreen;
-                btnMaximize.IconChar = IconChar.Compress;
-                break;
-            }
-        default:
-            WindowState = FormWindowState.Normal;
-            _screenSize = ScreenSizeMode.Normal;
-            btnMaximize.IconChar = IconChar.Maximize;
-            this.Size = new Size(1280, 720);
-            break;
+        case IThemed themed: themed.ApplyTheme(p); break;   // custom controls paint themselves
+        case TextBox box: box.BackColor = p.Input; box.ForeColor = p.Text; break;
+        case Label label: label.BackColor = background; label.ForeColor = For(label.Tag as TextRole? ?? TextRole.Normal, p); break;
+        default: control.BackColor = background; control.ForeColor = p.Text; break;
     }
-}
-
-// Function for `minimize` button
-private void btnMinimize_Click(object sender, EventArgs e)
-{
-    WindowState = FormWindowState.Minimized;
-    _screenSize = ScreenSizeMode.Minimized;
-}
-
-// Function for `close` button
-private void btnClose_Click(object sender, EventArgs e)
-{
-    Application.Exit();
+    foreach (Control child in control.Controls) Apply(child, p, /* panel fill */ background);
 }
 ```
 
@@ -706,103 +470,45 @@ As per the above figure, Entity Framework fits between the business entities (do
 
 ### Implementation in project
 
-For a basic implementation, we need a `class` for an entity and a `DbContext` to map the entity to the table
-
-```c#
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
-
-namespace Batch.File.Executor.Models;
-
-// Entity class
-[Table("ExecutionLog")]
-public class ExecutionLog
-{
-    public int Id { get; set; }
-    public DateTime time_start { get; set; }
-    public DateTime time_end { get; set; }
-    public int BatchFileId { get; set; }
-    public BatchFile BatchFile { get; set; }
-
-    public override string ToString() => $"Execution ID ({Id}): {time_start} - {time_end}";
-}
-
-[Table("Log")]
-public class Log
-{
-    public int Id { get; set; }
-    public DateTime LogDate { get; set; }
-    public string Level { get; set; }
-    public string Message { get; set; }
-    public int BatchFileId { get; set; }
-    public BatchFile BatchFile { get; set; }
-}
-
-[Table("BatchFile")]
-public class BatchFile
-{
-    public int Id { get; set; }
-    public string display_name { get; set; }
-    public DateTime created_at { get; set; }
-    public DateTime? last_modified_at { get; set; }
-    public string text { get; set; }
-    public DateTime? last_executed_at { get; set; }
-    public string? comment { get; set; }
-
-    // maps the execution log entries to this particular batch file
-    public ICollection<ExecutionLog> ExecutionLogs { get; set; } = new List<ExecutionLog>();
-    
-    // maps the log entries to this particular batch file
-    public ICollection<Log> Logs { get; set; } = new List<Log>();
-}
-
-// DbContext implementation
-public class BatchFileExecutorContext : DbContext
-{
-    public BatchFileExecutorContext() { }
-    public BatchFileExecutorContext(DbContextOptions<BatchFileExecutorContext> options) : base(options) { }
-
-    // Entities
-    public DbSet<BatchFile> BatchFiles { get; set; }
-
-    // Connection Builder
-    protected override void OnConfiguring(DbContextOptionsBuilder? optionsBuilder)
-    {
-        if (optionsBuilder is { IsConfigured: false })
-        {
-            optionsBuilder.UseSqlite(@"Data Source=batchfileexecutor.db");
-        }
-    }
-}
-```
+For a basic implementation, we need a `class` for each entity and a `DbContext` to map the entities to the tables. In this project, every operation uses its own short-lived context (`BatchFileStore`), so the UI never holds a context open.
 
 <Steps>
-1. Create and dispose context
+1. Create the database on start
     ```c#
-    // Create a context
-    var context = new BatchFileExecutorContext();
-
-    // Create database, if it does not exist.
-    // If database exists, then this function does have any influence.
-    context.Database.EnsureCreated();
-
-    // To delete database. WARNING: this will delete the data.
-    context.Database.EnsureDeleted();
-
-    // Remember to dispose the context after usage.
-    context.Dispose();
-    ```
-2. Add and update an Entity - BatchFile
-    ```c#
-    var batchFile = new BatchFile
+    public static void EnsureDatabase()
     {
-        display_name = $"Batch file {_context.BatchFiles.ToList().Count + 1}",
-        created_at = DateTime.UtcNow,
-        text = "@echo off \n 'Hello world'"
-    };
-
-    context.BatchFiles.Add(batchFile);
-    context.SaveChanges();
+        AppPaths.EnsureDataDirectory();
+        using var context = new BatchFileExecutorContext();
+        // Creates the tables if they do not exist; no influence if they do.
+        context.Database.EnsureCreated();
+    }
+    ```
+2. Add an entity - BatchFile
+    ```c#
+    public BatchFile Add(string name, string text, bool runAsAdmin = false, string? importedFrom = null)
+    {
+        using var context = _contextFactory();
+        var file = new BatchFile
+        {
+            display_name = name.Trim(),
+            text = text,
+            created_at = DateTime.UtcNow,
+            run_as_admin = runAsAdmin,
+            imported_from = importedFrom,
+        };
+        context.BatchFiles.Add(file);
+        context.SaveChanges();
+        return file;
+    }
+    ```
+3. Query - newest log lines of a file
+    ```c#
+    using var context = _contextFactory();
+    return context.Logs.AsNoTracking()
+        .Where(l => l.BatchFileId == batchFileId)
+        .OrderByDescending(l => l.Id)
+        .Take(limit)
+        .ToList();
     ```
 </Steps>
 
@@ -823,129 +529,83 @@ I used `xUnit` testing framework. It is simple yet powerful to use features made
 3. `Assert` - Check if the desired condition is reached
 
 
-#### Data models for testing
+#### Database tests with SQLite in memory
 
-```c#
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
+The tests use the data model of the Core library directly. Instead of the EF `InMemory` provider, they use a real SQLite database in memory, so foreign keys, cascades and the unique index behave exactly as in the app.
 
-namespace Unit.Tests.Models;
-
-[Table("BatchFile")]
-public class BatchFile
+```c# title="file: Test_EF_Database.cs"
+public class Test_EF_Database : IDisposable
 {
-    public int Id { get; set; }
-    public string display_name { get; set; }
-    public DateTime created_at { get; set; }
-    public DateTime? last_modified_at { get; set; }
-    public string text { get; set; }
-    public DateTime? last_executed_at { get; set; }
-    public string? comment { get; set; }
+    private readonly SqliteConnection _connection;
+    private readonly BatchFileExecutorContext _context;
 
-    public ICollection<ExecutionLog> ExecutionLogs { get; set; } = new List<ExecutionLog>();
-    public ICollection<Log> Logs { get; set; } = new List<Log>();
-}
-
-[Table("ExecutionLog")]
-public class ExecutionLog
-{
-    public int Id { get; set; }
-    public DateTime time_start { get; set; }
-    public DateTime time_end { get; set; }
-    public int BatchFileId { get; set; }
-    public BatchFile BatchFile { get; set; }
-
-    public override string ToString() => $"Execution ID ({Id}): {time_start} - {time_end}";
-}
-[Table("Log")]
-public class Log
-{
-    public int Id { get; set; }
-    public DateTime LogDate { get; set; }
-    public string Level { get; set; }
-    public string Message { get; set; }
-    public int BatchFileId { get; set; }
-    public BatchFile BatchFile { get; set; }
-}
-
-public class BatchFileExecutorContext : DbContext
-{
-    public BatchFileExecutorContext() { }
-    public BatchFileExecutorContext(DbContextOptions<BatchFileExecutorContext> options) : base(options) { }
-
-    // Entities
-    public DbSet<BatchFile> BatchFiles { get; set; }
-    public DbSet<ExecutionLog> ExecutionLogs { get; set; }
-    public DbSet<Log> Logs { get; set; }
-
-    // Connection Builder
-    protected override void OnConfiguring(DbContextOptionsBuilder? optionsBuilder)
+    public Test_EF_Database()
     {
-        if (optionsBuilder is { IsConfigured: false })
-        {
-            optionsBuilder.UseSqlite(@"Data Source=batchfileexecutor.db");
-        }
+        _connection = new SqliteConnection("Data Source=:memory:");
+        _connection.Open();
+        _context = new BatchFileExecutorContext(
+            new DbContextOptionsBuilder<BatchFileExecutorContext>().UseSqlite(_connection).Options);
+        _context.Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _connection.Dispose();
     }
 }
 ```
 
-Below are few tests for the this project
+Below are few tests for this project
 
-#### Test - `Create an entry in the exceution log table`
+#### Test - `Deleting a file keeps its log lines`
 
 ```c#
 [Fact]
-public void CreateAnEntryInTableExecutionLog()
+public void DeletingFileKeepsLogsAndRemovesExecutions()
 {
-    //Arrange 
-    ExecutionLog? dummy = null;
-    var startTime = DateTime.UtcNow.AddDays(-2);
-
-    var executionLog = new ExecutionLog()
-    {
-        time_start = startTime,
-        time_end = DateTime.UtcNow,
-        BatchFileId = 1
-    };
-
-    _context.ExecutionLogs.Add(executionLog);
+    // Arrange
+    var file = AddFile();
+    file.Logs.Add(new Log { LogDate = DateTime.UtcNow, Level = "INFO", Message = "Execution started" });
+    file.ExecutionLogs.Add(new ExecutionLog { time_start = DateTime.UtcNow, time_end = DateTime.UtcNow });
     _context.SaveChanges();
 
-    //Act
-    dummy = _context.ExecutionLogs.FirstOrDefault();
+    // Act
+    using (var other = NewContext())
+    {
+        other.BatchFiles.Remove(other.BatchFiles.Single());
+        other.SaveChanges();
+    }
 
-    //Assert
-    Assert.NotNull(dummy);
-    _testOutputHelper.WriteLine(dummy.ToString());
-    Assert.Equal(startTime, dummy.time_start);
+    // Assert
+    using var check = NewContext();
+    Assert.Empty(check.ExecutionLogs);
+    var log = Assert.Single(check.Logs);
+    Assert.Null(log.BatchFileId);
 }
 ```
 
-#### Test - `Create an entry in the log table`
+#### Test - `Execute a batch file and capture its output`
+
+These tests run real scripts through `cmd.exe` against a throw-away database in a temp folder (`TempDataFolder`), never against the user's own data.
 
 ```c#
 [Fact]
-public void CreateALogTableEntry()
+public async Task CapturesOutputAndExitCode()
 {
-    var context = new BatchFileExecutorContext();
-    var batchFileId = context.BatchFiles.ToList().Count + 1;
-    var batchFile = new BatchFile
-    {
-        display_name = $"Batch file {batchFileId}",
-        created_at = DateTime.UtcNow,
-        text = "@echo off \n 'Hello world'"
-    };
+    // Arrange
+    var file = AddFile("@echo off\necho hello from script\nexit /b 3");
 
-    var logEntry1 = new Log()
-    {
-        Level = "INFO",
-        LogDate = DateTime.UtcNow,
-        Message = "This is info text"
-    };
-    batchFile.Logs.Add(logEntry1);
+    // Act
+    var result = await _service.RunAsync(file);
 
-    context.BatchFiles.Add(batchFile);
-    context.SaveChanges();
+    // Assert
+    Assert.Equal(ExecutionStatus.Completed, result.Status);
+    Assert.Equal(3, result.ExitCode);
+    Assert.Contains(LogsFor(file.Id), l => l.Message == "hello from script");
 }
+```
 
+```powershell title="Run the tests"
+dotnet test Unit.Tests
 ```
