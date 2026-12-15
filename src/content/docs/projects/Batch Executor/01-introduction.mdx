@@ -4,22 +4,43 @@ type: content
 authors: sramesh
 prev: false
 ---
+import ActionCard from "../../../../components/ui/ActionCard.astro";
+
+![Batch file executor – main window](./img/01/01.png)
 
 ## Project objective
 
-The main aim of the project is to create a „exe“ file, which will execute the batch commands.
+The main aim of the project is to create a Windows `exe` that stores, edits and executes batch files from one place, and keeps track of how they are used.
 
 ## Motivation
 
-Currently there are a particular number of batch files I use on a regular basis. In order to optimize and to analyze the how frequent I use them, is the basis idea for this project.
+Currently there are a particular number of batch files I use on a regular basis. Keeping them in one location, running them with one click and analysing how often and how long I use them is the basic idea for this project.
 
 ## Features
 
-✅ Create, Edit and Save the batch commands under an unique filename
+✅ Create, edit and save batch commands under a unique filename, in a built-in code editor (Monaco, the editor of VS Code) with syntax highlighting
 
-✅ Persist the data using the database (using SQLite database)
+✅ Upload existing `.bat` / `.cmd` files, also several at once, with a check of each file before it is added
 
-❌ Analytics page to display certain metrics like total executions, average execution times and last executed on.
+✅ Persist the data using a database (SQLite), stored per user and independent of the folder the `exe` is started from
+
+✅ Execute without freezing the app: the output of the batch file appears live in the log, every run is recorded with start, end and exit code
+
+✅ Run options per file: in a console window (adds a `pause` at the end) or as administrator
+
+✅ Analytics page to display metrics like total executions, average execution time and last executed on
+
+✅ App statistics (total files, total executions, most executed file), light and dark theme, keyboard shortcuts
+
+✅ Automatic releases: every merged pull request is published as a new version, e.g. `2026.12-1`
+
+![Analytics page](./img/01/02.png)
+
+## Download
+
+<ActionCard icon="rocket" title="Latest release" description="Download the zip, extract it and start Batch.File.Executor.exe" href="https://github.com/santhosh2r2/Batch-File-Executor/releases/latest" />
+
+<ActionCard icon="github" title="GitHub" description="Source code and documentation" href="https://github.com/santhosh2r2/Batch-File-Executor" />
 
 ## Tools and software used
 
@@ -27,5 +48,7 @@ Currently there are a particular number of batch files I use on a regular basis.
 - EF Core 8
 - SQLite database
 - NLog
-- XUnit Testing Framework
-
+- WebView2 with the Monaco editor
+- FontAwesome.Sharp (icons)
+- xUnit testing framework
+- GitHub Actions (build, test and release) and GitLab CI
