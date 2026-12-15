@@ -4,5 +4,107 @@ type: content
 authors: sramesh
 ---
 
-## Entity Relation Diagram (version 1)
-![ERD](./img/03/01.png)
+The app stores everything in one SQLite file, `BatchExecutor.db`, in `%LOCALAPPDATA%\BatchFileExecutor`. EF Core creates the tables on the first start (`EnsureCreated`).
+
+## Entity Relation Diagram (version 2)
+
+```mermaid
+erDiagram
+    BatchFile ||--o{ ExecutionLog : "runs (cascade delete)"
+    BatchFile |o--o{ Log : "log lines (set null on delete)"
+
+    BatchFile {
+        INTEGER Id PK
+        TEXT display_name "unique"
+        TEXT created_at
+        TEXT last_modified_at "nullable"
+        TEXT text
+        TEXT last_executed_at "nullable"
+        TEXT comment "nullable"
+        INTEGER run_as_admin
+        INTEGER add_pause_at_end
+        TEXT imported_from "nullable"
+    }
+    ExecutionLog {
+        INTEGER Id PK
+        TEXT time_start
+        TEXT time_end
+        INTEGER exit_code "nullable"
+        INTEGER BatchFileId FK
+    }
+    Log {
+        INTEGER Id PK
+        TEXT LogDate
+        TEXT Level
+        TEXT Message
+        INTEGER BatchFileId FK "nullable"
+    }
+```
+
+## Tables
+
+### BatchFile
+
+One row per stored batch file.
+
+| Column | Type | Notes |
+|---|---|---|
+| `Id` | int, PK | |
+| `display_name` | text | Unique (index `IX_BatchFile_display_name`); the app also checks it case-insensitively |
+| `created_at` | datetime (UTC) | |
+| `last_modified_at` | datetime (UTC), null | Set when the text or the settings change |
+| `text` | text | The script as entered |
+| `last_executed_at` | datetime (UTC), null | End of the last completed run |
+| `comment` | text, null | Reserved, not used by the UI yet |
+| `run_as_admin` | bool | Run with UAC elevation |
+| `add_pause_at_end` | bool | Append `pause` and run in a console window |
+| `imported_from` | text, null | Folder an uploaded file came from; null for files created in the app |
+
+### ExecutionLog
+
+One row per completed run. This table feeds the analytics page (total executions, average execution time, last executed on).
+
+| Column | Type | Notes |
+|---|---|---|
+| `Id` | int, PK | |
+| `time_start`, `time_end` | datetime (UTC) | Execution time = `time_end - time_start` |
+| `exit_code` | int, null | Exit code of the batch file |
+| `BatchFileId` | int, FK → BatchFile | **Cascade delete:** the history is deleted together with the file |
+
+### Log
+
+Everything the app logs (Info level and above): app start and exit, uploads, the output of each run.
+
+| Column | Type | Notes |
+|---|---|---|
+| `Id` | int, PK | Insert order; the log viewer shows the newest first |
+| `LogDate` | datetime (UTC) | |
+| `Level` | text | `INFO`, `WARN`, `ERROR`, … |
+| `Message` | text | |
+| `BatchFileId` | int, null, FK → BatchFile | Null for app-level lines. **Set null on delete:** the lines stay after the file is deleted |
+
+## Who writes what
+
+| Writer | Table | How |
+|---|---|---|
+| `BatchFileStore` | BatchFile | EF Core, one short-lived `DbContext` per call |
+| `ExecutionService` | ExecutionLog, `BatchFile.last_executed_at` | EF Core, after each completed run |
+| NLog (database target) | Log | Raw SQL `INSERT` through `Microsoft.Data.Sqlite`, configured in code (`AppLogger.Configure`) |
+
+:::note
+All dates are stored in UTC. SQLite returns them without a time zone, so the app marks them as UTC before converting them to local time for display.
+:::
+
+## What changed from version 1
+
+- **New columns:** `run_as_admin`, `add_pause_at_end` and `imported_from` in `BatchFile`, and `exit_code` in `ExecutionLog`
+- **Unique file names:** `display_name` has a unique index
+- **Log lines without a file:** `Log.BatchFileId` is nullable, so app-level messages no longer use fake ids such as `-1` and `-2`, and the lines of a deleted file stay
+- **New location and name:** `%LOCALAPPDATA%\BatchFileExecutor\BatchExecutor.db` instead of `batchfileexecutor.db` next to the `exe`; old databases are not read
+
+<details>
+<summary>Entity Relation Diagram (version 1)</summary>
+
+![ERD version 1](./img/03/01.png)
+
+</details>
