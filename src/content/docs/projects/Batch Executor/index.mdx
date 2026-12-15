@@ -5,13 +5,23 @@ sidebar:
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import ActionCard from "../../../../components/ui/ActionCard.astro";
+
+A Windows app to keep batch files in one place, and to edit, run and track them: .NET 8, Windows Forms, SQLite, NLog and the Monaco editor, released automatically with GitHub Actions.
+
+![Batch file executor – main window](./img/01/01.png)
 
 <Steps>
-1. [Introduction](./01-introduction)
-2. [Design](./02-design)
-3. [Database schema](./03-database-schema)
-4. [Project structure](./04-project-structure)
-5. [Publish as executable](./05-publish-as-executable)
-6. [CI/CD using GITLAB](./06-ci-cd-using-gitlab)
-7. [Conclusion](./07-conclusion)
+1. [Introduction](./01-introduction) – objective, motivation and features
+2. [Design](./02-design) – mockups and the finished app
+3. [Database schema](./03-database-schema) – tables, relationships and delete rules
+4. [Project structure](./04-project-structure) – projects, packages, code snippets and tests
+5. [Publish as executable](./05-publish-as-executable) – a self-contained single-file `exe`
+6. [CI/CD using GITLAB](./06-ci-cd-using-gitlab) – pipeline on a self-hosted Windows runner
+7. [CI/CD using GitHub Actions](./07-ci-cd-using-github-actions) – a release for every merged pull request
+8. [Conclusion](./08-conclusion) – topics covered and lessons learned
 </Steps>
+
+<ActionCard icon="github" title="GitHub" description="Source code and documentation" href="https://github.com/santhosh2r2/Batch-File-Executor" />
+
+<ActionCard icon="rocket" title="Latest release" description="Download the app" href="https://github.com/santhosh2r2/Batch-File-Executor/releases/latest" />

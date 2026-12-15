@@ -3,30 +3,92 @@ title: Publish as executable
 type: content
 authors: sramesh
 ---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
-## Setup publish profile
+The goal is one folder that runs on any Windows 10/11 PC without installing .NET: a **self-contained single-file** `exe`, plus the editor files next to it.
+
+## Publish settings in the project file
+
+All publish options are set in `Batch.File.Executor.csproj`, so publishing works the same from the command line, Visual Studio and the CI pipeline.
+
+```xml title="Batch.File.Executor.csproj"
+<PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+
+    <!-- One exe that includes .NET itself -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+
+    <!-- Native DLLs (SQLite, WebView2 loader) are packed into the exe and extracted on start -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Compress the bundle: about 154 MB -> 75 MB -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <DebugType>embedded</DebugType>
+
+    <!-- Shown in the title bar and the About dialog; the GitHub workflow overrides it for releases -->
+    <Version>2026.12.1</Version>
+    <InformationalVersion>2026.12-1</InformationalVersion>
+</PropertyGroup>
+```
+
+:::caution[Keep the editor files out of the bundle]
+WebView2 loads `editor.html` and the Monaco library from disk, so they must stay loose files next to the `exe`. Without `ExcludeFromSingleFile`, the single-file publish dropped the largest Monaco files and the editor stayed blank.
+
+```xml title="Batch.File.Executor.csproj"
+<ItemGroup>
+    <None Update="editor.html">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+    <Content Include="Lib\**">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+</ItemGroup>
+```
+:::
+
+## Publish
+
+<Tabs>
+<TabItem label="Command line" icon="seti:powershell">
+
+```powershell
+dotnet publish Batch.File.Executor -c Release -r win-x64 -o publish
+```
+
+</TabItem>
+<TabItem label="Visual Studio" icon="seti:c-sharp">
+
+Right-click the `Batch.File.Executor` project → **Publish** → **Folder**, and choose a target folder.
 
 ![profile](./img/04/14.png)
 ![profile-settings](./img/04/15.png)
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-https://go.microsoft.com/fwlink/?LinkID=208121.
--->
-<Project>
-  <PropertyGroup>
-    <Configuration>Release</Configuration>
-    <Platform>Any CPU</Platform>
-    <PublishDir>X:\publish\</PublishDir>
-    <PublishProtocol>FileSystem</PublishProtocol>
-    <_TargetId>Folder</_TargetId>
-    <TargetFramework>net8.0-windows</TargetFramework>
-    <SelfContained>false</SelfContained>
-  </PropertyGroup>
-</Project>
-```
+In the profile settings choose **Deployment mode: Self-contained**, **Target runtime: win-x64** and tick **Produce single file**. The remaining options come from the project file.
 
-:::note 
-Now you can zip this folder and transfer it to another computer. or just start using it.
+</TabItem>
+</Tabs>
+
+The `publish` folder then contains:
+
+| File | |
+|---|---|
+| `Batch.File.Executor.exe` | Single file with .NET, SQLite, the WebView2 loader and the symbols (~75 MB) |
+| `editor.html` | The page hosting the Monaco editor |
+| `Lib\` | The Monaco library |
+
+:::note
+Zip this folder and transfer it to another computer, or just start using it. The database and the settings are stored in `%LOCALAPPDATA%\BatchFileExecutor`, so replacing the folder with a newer version keeps the data.
 :::
+
+## Ready-made downloads
+
+Every merged pull request is published automatically as a release with this folder as a zip, see [CI/CD using GitHub Actions](./07-ci-cd-using-github-actions).

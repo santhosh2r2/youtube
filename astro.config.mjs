@@ -19,6 +19,10 @@ export default defineConfig({
   site: 'https://santhosh2r2.github.io',
   base: BASE,
   output: 'static',
+  // Pages that moved; old links keep working.
+  redirects: {
+    '/projects/batch-executor/07-conclusion': '/projects/batch-executor/08-conclusion',
+  },
   vite: {
     plugins: [tailwindcss()],
   },
